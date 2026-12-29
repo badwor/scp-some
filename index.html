@@ -1,16 +1,34 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>基金会终端 · CN-07</title>
 <style>
-*{box-sizing:border-box}body{--ink:#9ef2c6;--edge:#34574a;background:#081310;color:#e0eee7;margin:0;font:16px/1.75 monospace}body.alert{--ink:#ffab98;--edge:#89483e;background:#210e0c}main{max-width:720px;margin:auto;padding:20px 17px 48px}header,footer{display:flex;justify-content:space-between;font-size:12px;letter-spacing:1px;color:var(--ink);padding:12px 0;border-bottom:1px solid var(--edge)}footer{margin-top:32px;border-top:1px solid var(--edge);border-bottom:none}button,input,a{display:block;width:100%;padding:12px;border:1px solid var(--edge);background:#ffffff04;color:var(--ink);font:inherit;border-radius:4px;text-decoration:none;text-align:left}button{cursor:pointer}button:active,button:hover,a:hover{border-color:var(--ink)}input{color:white}small,footer{color:#a1b9ad}#gate{text-align:center;padding:10vh 0 6vh}svg{width:108px;color:var(--ink)}h1{font-size:26px;margin:16px 0 0;letter-spacing:2px}#gate p{letter-spacing:5px;color:var(--ink);margin:0 0 40px}#enter{background:var(--ink);color:#10291e;text-align:center;max-width:320px;margin:15px auto;font-weight:bold}#state{border-left:3px solid var(--ink);padding:12px;margin:20px 0;background:#ffffff08;color:var(--ink)}nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}nav button{font-size:14px}#list button,a{margin-top:12px}#list small{display:block}h2{font-size:18px}article{padding:16px;border:1px solid var(--edge);margin-top:14px}b{color:var(--ink)}article p{white-space:pre-line}ol{padding-left:28px;font-size:14px}@media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:show .3s ease-out}@keyframes show{from{opacity:0;transform:translateY(5px)}}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{--ink:#9ef2c6;--edge:#29483e;--muted:#a0b8ae;--panel:#10221d;--bg:#081310;background:var(--bg);color:#eff8f4;margin:0;font:16px/1.65 system-ui,sans-serif;color-scheme:dark}
+body.alert{--ink:#ffaf9d;--edge:#784136;--muted:#dbb7ae;--panel:#301917;--bg:#1c0e0c}
+main{max-width:610px;margin:auto;padding:12px clamp(16px,5vw,30px) 32px}
+header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}header,footer,small,time,.tag{font:12px/1.6 monospace;letter-spacing:1px;color:var(--muted)}header{border-bottom:1px solid var(--edge);padding:12px 0;color:var(--ink)}footer{margin-top:26px;border-top:1px solid var(--edge);padding-top:14px}
+button,input,a{display:block;font:inherit;color:inherit;border:1px solid var(--edge);background:transparent;border-radius:10px;text-align:left;padding:14px;min-height:46px;text-decoration:none}button{cursor:pointer}button:active,button:hover,a:hover,input:focus{border-color:var(--ink)}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}input{width:100%;background:var(--panel)}
+#gate{text-align:center;padding:10vh 0 6vh}svg{width:100px;color:var(--ink);fill:none;stroke:currentColor;stroke-width:2}h1,h2{font-size:clamp(24px,6vw,30px);margin:6px 0;letter-spacing:1px}#gate p{letter-spacing:5px;color:var(--ink);margin:0 0 36px}#enter{background:var(--ink);color:#10291e;text-align:center;width:min(320px,100%);margin:15px auto;font-weight:bold}
+#state{font-size:13px;color:var(--ink);padding:14px 0}.alert #state{background:var(--panel);padding:12px;margin-top:12px;border-left:3px solid}
+.hero{display:flex;align-items:center;justify-content:space-between;padding:12px 0 26px}.hero svg{width:clamp(66px,19vw,94px);opacity:.65}.tag,b{color:var(--ink)}
+nav,#list{display:grid;gap:12px}.entry{display:flex;align-items:center;gap:14px;padding:18px 16px;background:var(--panel)}.entry::after{content:'›';margin-left:auto;font:24px monospace;color:var(--ink)}.entry small,#list small{display:block;margin-top:3px}.entry strong{font-size:18px}.entry svg{width:26px;flex:none;stroke-width:1.6}
+#archive{background:var(--ink);color:var(--bg);padding-block:24px}#archive :is(small,svg),#archive::after{color:inherit}#archive small{opacity:.8}
+#exit,.back{border:0;color:var(--muted);font-size:14px;padding:10px 0}#exit{margin:14px auto 0}.back{color:var(--ink)}#list{margin:16px 0}#list button{background:var(--panel)}a{font-size:14px;color:var(--ink)}h2{margin-bottom:18px}article{border-top:1px solid var(--edge);padding-top:20px}article p{white-space:pre-line;line-height:1.9;margin:6px 0 24px}ol{padding-left:24px;font-size:14px}li{padding:12px 0;border-bottom:1px solid var(--edge)}
+@media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:show .2s ease-out}@keyframes show{from{opacity:0;transform:translateY(4px)}}}
 </style></head><body><main>
 <header><span>SCiP-NET / CN-07</span><time id="clock"></time></header>
-<section id="gate"><svg aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="31" stroke-dasharray="60 5"/><path id="ray" d="M50 2V36M41 27L50 36 59 27"/><use href="#ray" transform="rotate(120 50 50)"/><use href="#ray" transform="rotate(240 50 50)"/></svg>
+<section id="gate"><svg aria-hidden="true" viewBox="0 0 100 100"><g id="seal"><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="31" stroke-dasharray="60 5"/><path id="ray" d="M50 2V36M41 27L50 36 59 27"/><use href="#ray" transform="rotate(120 50 50)"/><use href="#ray" transform="rotate(240 50 50)"/></g></svg>
 <h1>SCP 基金会终端</h1><p>控制 · 收容 · 保护</p><small>本地演示环境 / 模拟权限 02</small><button id="enter">接入终端 →</button><small>无需账号或密码</small></section>
-<section id="desk" hidden><div id="state" role="status"></div><nav><button id="home">01 档案检索</button><button id="log">02 操作日志</button><button id="alarm">03 警报演练</button><button id="exit">04 断开连接</button></nav>
-<section id="library"><h2>本地档案库 / 原创演示</h2><input id="q" type="search" placeholder="搜索编号、名称或等级" aria-label="搜索本地档案"><div id="list"></div><a href="https://scp-wiki-cn.wikidot.com/" target="_blank" rel="noopener noreferrer">访问 SCP 基金会中文分部 ↗</a></section>
-<section id="detail" hidden><button id="back">← 返回搜索结果</button><article><small id="code"></small><h2 id="title"></h2><b>特殊收容措施</b><p id="care"></p><b>描述</b><p id="desc"></p></article></section>
-<section id="logs" hidden><h2>本次会话 / 操作日志</h2><ol id="history"></ol></section></section>
-<footer><span>非官方 · 本地模拟</span><span>BUILD 0.1</span></footer></main>
+<section id="desk" hidden><div id="state" role="status"></div>
+<section id="home"><div class="hero"><div><span class="tag">SITE CN-07</span><h2 style="margin-bottom:4px">基金会终端</h2><small>模拟权限 / LEVEL 02</small></div><svg aria-hidden="true" viewBox="0 0 100 100"><use href="#seal"/></svg></div>
+<nav aria-label="终端主菜单">
+<button class="entry" id="archive"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6V4h8l3 3h9v13H2V6ZM2 10h20"/></svg><span><strong>项目档案</strong><small>浏览与检索本地档案</small></span></button>
+<button class="entry" id="log"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 2h16v20H4zM8 7h8M8 12h8M8 17h5"/></svg><span>操作日志</span></button>
+<button class="entry" id="alarm" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 9v6m0 2v2"/></svg><span id="alarmLabel">警报演练</span></button>
+</nav><button id="exit">断开连接</button></section>
+<section id="library" hidden><button class="back">← 返回首页</button><div class="bar"><h2>项目档案</h2><small>本地 / 原创演示</small></div><input id="q" type="search" placeholder="搜索编号、名称或等级" aria-label="搜索本地档案"><div id="list"></div><a href="https://scp-wiki-cn.wikidot.com/" target="_blank" rel="noopener noreferrer">访问 SCP 基金会中文分部 ↗</a></section>
+<section id="detail" hidden><button class="back" id="back">← 返回项目档案</button><article><small id="code"></small><h2 id="title"></h2><b>特殊收容措施</b><p id="care"></p><b>描述</b><p id="desc"></p></article></section>
+<section id="logs" hidden><button class="back">← 返回首页</button><h2>操作日志</h2><small>仅保留本次会话记录</small><ol id="history"></ol></section></section>
+<footer><span>非官方 · 本地模拟</span><span>BUILD 0.2</span></footer></main>
 <script>
 const $=id=>document.getElementById(id), now=()=>new Date().toTimeString().slice(0,8);
 function tick(){$('clock').textContent=now()}tick();setInterval(tick,1000);
@@ -19,11 +37,12 @@ const files=[
 ['DEMO-002','失物招领处','Safe','每周一清点柜内物品。领取人须在登记簿上签字，不得提前取走物品。','这只铁柜每天会出现一件站内人员即将遗失的私人物品。\n\n研究员周某曾连续三天在柜内发现同一把钥匙。第四天，他把钥匙系在了手腕上。当天柜内出现了一截棉绳。'],
 ['DEMO-003','下行列车','Keter','封闭旧站台，保持照明。列车进站时，观察员须退至黄色警戒线后，禁止回应广播。','列车在没有铺设轨道的隧道内运行。车窗外可见本站在不同季节的景象。\n\n最近一次进站时，车内广播逐一念出了站台上所有观察员的姓名，随后补充道：“还有一位没下车。”']];
 function record(s){const li=document.createElement('li');li.textContent=now()+' '+s;$('history').prepend(li)}
-function show(id){for(const key of ['library','detail','logs'])$(key).hidden=key!==id;window.scrollTo(0,0)}
+function show(id){for(const key of ['home','library','detail','logs'])$(key).hidden=key!==id;window.scrollTo(0,0)}
 function render(){const term=$('q').value.trim().toLowerCase();$('list').replaceChildren();for(const f of files){const [code,name,level,care,desc]=f;if(!f.slice(0,3).join(' ').toLowerCase().includes(term))continue;const btn=document.createElement('button'),meta=document.createElement('small');meta.textContent=code+' / '+level;btn.append(meta,name+'　›');btn.onclick=()=>{$('code').textContent=meta.textContent;$('title').textContent=name;$('care').textContent=care;$('desc').textContent=desc;record('调阅 '+code);show('detail')};$('list').append(btn)}if(!$('list').childElementCount)$('list').textContent='本地库中没有匹配的档案。'}
-function alarm(on){document.body.classList.toggle('alert',on);$('state').textContent=on?'▲ 演练中 / 模拟收容失效，请撤离 B 区':'● 本地终端就绪 / 权限 02';$('alarm').textContent=on?'03 解除警报':'03 警报演练'}
-$('enter').onclick=()=>{$('gate').hidden=true;$('desk').hidden=false;alarm(false);record('接入本地终端');show('library');render()};
-$('home').onclick=$('back').onclick=()=>show('library');$('log').onclick=()=>show('logs');$('q').oninput=render;
+function alarm(on){document.body.classList.toggle('alert',on);$('state').textContent=on?'▲ 演练中 / 模拟收容失效，请撤离 B 区':'● 本地终端就绪';$('alarmLabel').textContent=on?'解除警报':'警报演练';$('alarm').setAttribute('aria-pressed',String(on))}
+$('enter').onclick=()=>{$('gate').hidden=true;$('desk').hidden=false;alarm(false);record('接入本地终端');show('home');render()};
+for(const btn of document.querySelectorAll('.back'))btn.onclick=()=>show(btn.id==='back'?'library':'home');
+$('archive').onclick=()=>show('library');$('log').onclick=()=>show('logs');$('q').oninput=render;
 $('alarm').onclick=()=>{alarm(!document.body.classList.contains('alert'));record($('state').textContent)};
-$('exit').onclick=()=>{alarm(false);$('history').replaceChildren();$('q').value='';$('desk').hidden=true;$('gate').hidden=false};
+$('exit').onclick=()=>{alarm(false);$('history').replaceChildren();$('q').value='';$('desk').hidden=true;$('gate').hidden=false;window.scrollTo(0,0)};
 </script></body></html>
