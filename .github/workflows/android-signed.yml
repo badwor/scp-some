@@ -1,0 +1,63 @@
+name: Android Fixed-Signature APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Android SDK 35
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - run: gradle --no-daemon :app:assembleRelease
+      - name: Sign APK and verify signing certificate
+        env:
+          SCIP_KEYSTORE_B64: ${{ secrets.SCIP_KEYSTORE_B64 }}
+          SCIP_STORE_PASSWORD: ${{ secrets.SCIP_STORE_PASSWORD }}
+          SCIP_KEY_ALIAS: ${{ secrets.SCIP_KEY_ALIAS }}
+          SCIP_KEY_PASSWORD: ${{ secrets.SCIP_KEY_PASSWORD }}
+          SCIP_CERT_SHA256: ${{ vars.SCIP_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SCIP_KEYSTORE_B64 SCIP_STORE_PASSWORD SCIP_KEY_ALIAS SCIP_KEY_PASSWORD SCIP_CERT_SHA256; do
+            if [[ -z "${!name}" ]]; then echo "::error::Missing $name"; exit 1; fi
+          done
+          expected=$(printf '%s' "$SCIP_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          [[ $expected =~ ^[0-9a-f]{64}$ ]] || { echo '::error::Invalid certificate fingerprint'; exit 1; }
+          umask 077
+          tmp=$(mktemp -d "$RUNNER_TEMP/scip-sign.XXXXXX")
+          trap 'rm -rf -- "$tmp"' EXIT
+          printf '%s' "$SCIP_KEYSTORE_B64" | base64 --decode > "$tmp/keystore.jks"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$tmp/aligned.apk"
+          "$tools/apksigner" sign --ks "$tmp/keystore.jks" --ks-key-alias "$SCIP_KEY_ALIAS" --ks-pass env:SCIP_STORE_PASSWORD --key-pass env:SCIP_KEY_PASSWORD --out "$tmp/signed.apk" "$tmp/aligned.apk"
+          verified=$("$tools/apksigner" verify --print-certs "$tmp/signed.apk")
+          actual=$(printf '%s\n' "$verified" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print tolower($NF) }')
+          [[ "$actual" == "$expected" ]] || { echo '::error::Signing certificate does not match SCIP_CERT_SHA256'; exit 1; }
+          badging=$("$tools/aapt" dump badging "$tmp/signed.apk")
+          grep -q "^package: name='cn.badwor.scip.release' " <<< "$badging" || { echo '::error::Unexpected application ID'; exit 1; }
+          mkdir -p dist
+          cp "$tmp/signed.apk" dist/SCiP-Terminal-signed.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCiP-Terminal-signed
+          path: dist/SCiP-Terminal-signed.apk
+          if-no-files-found: error
+          retention-days: 14
