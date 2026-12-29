@@ -10,7 +10,6 @@ import android.view.*;
 import android.webkit.*;
 import android.widget.*;
 import java.io.*;
-import java.util.Map;
 import org.json.JSONTokener;
 
 public class MainActivity extends Activity {
@@ -24,7 +23,7 @@ public class MainActivity extends Activity {
     String lastUrl;
     ValueCallback<Uri[]> pending;
     byte[] png;
-
+    boolean resetHistory;
     int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     boolean official(Uri u){return "https".equals(u.getScheme()) && HOST.equalsIgnoreCase(u.getEncodedAuthority());}
     void notice(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
@@ -45,12 +44,12 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xff081310);
-        getWindow().setDecorFitsSystemWindows(false);
-        root.setOnApplyWindowInsetsListener((v,in)->{
-            if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets pad=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(pad.left,pad.top,pad.right,pad.bottom);}
-            else v.setPadding(in.getSystemWindowInsetLeft(),in.getSystemWindowInsetTop(),in.getSystemWindowInsetRight(),in.getSystemWindowInsetBottom());
-            return in;
-        });
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v,in)->{
+                android.graphics.Insets pad=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(pad.left,pad.top,pad.right,pad.bottom);return WindowInsets.CONSUMED;
+            });
+        }
         terminal=make();terminal.setBackgroundColor(0xff081310);root.addView(terminal);
         page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setVisibility(View.GONE);page.setBackgroundColor(0xff081310);root.addView(page);
         LinearLayout row=new LinearLayout(this);page.addView(row);
@@ -89,6 +88,7 @@ public class MainActivity extends Activity {
             @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap favicon){
                 if(!official(Uri.parse(url)))return;lastUrl=url;error.setVisibility(View.GONE);bar.setVisibility(View.VISIBLE);
             }
+            @Override public void onPageFinished(WebView w,String url){if(resetHistory&&url.equals(lastUrl)){w.clearHistory();resetHistory=false;}}
             @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&official(r.getUrl()))fail(e.getDescription().toString());}
             @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame())fail("HTTP "+e.getStatusCode());}
         });
@@ -97,9 +97,9 @@ public class MainActivity extends Activity {
     }
     WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
     void fail(String reason){error.setText("中文分部加载失败："+reason+"。可重试或在浏览器打开。");error.setVisibility(View.VISIBLE);}
-    void openReader(String url){lastUrl=url;terminal.setVisibility(View.GONE);page.setVisibility(View.VISIBLE);reader.clearHistory();reader.loadUrl(url);reader.requestFocus();}
+    void openReader(String url){lastUrl=url;resetHistory=true;terminal.setVisibility(View.GONE);page.setVisibility(View.VISIBLE);reader.loadUrl(url);reader.requestFocus();}
     void closeReader(){reader.stopLoading();reader.loadUrl("about:blank");page.setVisibility(View.GONE);terminal.setVisibility(View.VISIBLE);terminal.requestFocus();}
-    void readerBack(){WebBackForwardList h=reader.copyBackForwardList();int n=h.getCurrentIndex();if(n>0&&official(Uri.parse(h.getItemAtIndex(n-1).getUrl())))reader.goBack();else closeReader();}
+    void readerBack(){if(!resetHistory&&reader.canGoBack())reader.goBack();else closeReader();}
     @Override public void onBackPressed(){
         if(page.getVisibility()==View.VISIBLE){readerBack();return;}
         terminal.evaluateJavascript("(()=>{if(!$('boot').hidden){$('skip').click();return true}if($('drawer').open){$('close').click();return true}const b=document.querySelector('#desk:not([hidden]) > section:not([hidden]) .back');if(b){b.click();return true}return false})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
