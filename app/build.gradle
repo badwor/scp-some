@@ -6,8 +6,11 @@ android {
         applicationId 'cn.badwor.scip'
         minSdk 26
         targetSdk 35
-        versionCode 98
-        versionName '0.9.8'
+        versionCode 99
+        versionName '0.9.9'
+    }
+    buildTypes {
+        release { applicationIdSuffix '.release' }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -18,6 +21,7 @@ android {
 // Keep the standalone HTML usable. Package a native navigation variant only for Android.
 def terminal = rootProject.file('index.html')
 def output = layout.buildDirectory.file('terminalAssets/index.html')
+def buildLabel = android.defaultConfig.versionName
 tasks.register('prepareTerminal') {
     inputs.file terminal
     inputs.file file('build.gradle')
@@ -33,7 +37,7 @@ tasks.register('prepareTerminal') {
 }
 $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/card')};
 ''' + html.substring(end)
-        html = html.replace('BUILD 0.9.7','BUILD 0.9.8 / APK').replace('0,0,224,224','0,0,512,512').replace("el('span','read','阅读全文 →','read')", "el('span','阅读全文 →','read')")
+        html = html.replace('BUILD 0.9.7','BUILD '+buildLabel+' / APK').replace('0,0,224,224','0,0,512,512').replace("el('span','read','阅读全文 →','read')", "el('span','阅读全文 →','read')")
         if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
         File out=output.get().asFile
         out.parentFile.mkdirs()
