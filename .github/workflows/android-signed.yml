@@ -47,7 +47,7 @@ jobs:
           printf '%s' "$SCIP_KEYSTORE_B64" | base64 --decode > "$tmp/keystore.jks"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$tmp/aligned.apk"
-          "$tools/apksigner" sign --ks "$tmp/keystore.jks" --ks-key-alias "$SCIP_KEY_ALIAS" --ks-pass env:SCIP_STORE_PASSWORD --key-pass env:SCIP_KEY_PASSWORD --out "$tmp/signed.apk" "$tmp/aligned.apk"
+          "$tools/apksigner" sign --ks "$tmp/keystore.jks" --ks-type JKS --ks-key-alias "$SCIP_KEY_ALIAS" --ks-pass env:SCIP_STORE_PASSWORD --key-pass env:SCIP_KEY_PASSWORD --out "$tmp/signed.apk" "$tmp/aligned.apk"
           verified=$("$tools/apksigner" verify --print-certs "$tmp/signed.apk")
           actual=$(printf '%s\n' "$verified" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print tolower($NF) }')
           [[ "$actual" == "$expected" ]] || { echo '::error::Signing certificate does not match SCIP_CERT_SHA256'; exit 1; }
