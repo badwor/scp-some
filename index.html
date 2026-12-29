@@ -1,48 +1,52 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>基金会档案室 · CN-07</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081310"><title>基金会终端 · CN-07</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:#292622;color:#26221e;--red:#782425;--line:#928877;--mono:'Courier New',monospace;font:17px/1.8 'Noto Serif CJK SC','Source Han Serif SC',SimSun,serif}
-main{max-width:660px;min-height:100vh;min-height:100svh;margin:auto;display:flex;flex-direction:column;padding:0 clamp(17px,5vw,36px);background:linear-gradient(90deg,#64441619,transparent 5%,transparent 96%,#64441610),repeating-linear-gradient(4deg,#663d0b04 0 1px,transparent 1px 4px),#eee8d8}
-header,footer,.row,.slip{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin:0 calc(-1 * clamp(17px,5vw,36px)) 14px;padding:18px clamp(17px,5vw,36px);background:#491b1c;color:#f4edda;border-bottom:5px double #eee8d8;justify-content:flex-start;gap:13px}
-header svg{width:54px;flex:none;fill:none;stroke:currentColor;stroke-width:2.8}header strong{display:block;font-size:23px;line-height:1.3;letter-spacing:2px}header small{color:inherit;letter-spacing:2px}small,footer,time,.num,.row{font:13px/1.6 var(--mono);color:#544d42}footer{border-top:1px solid var(--line);padding:12px 0 18px;margin-top:auto}section{padding-bottom:26px}#desk{padding:0}
-h1,h2{font-size:clamp(24px,6vw,30px);line-height:1.5;margin:18px 0 12px;letter-spacing:3px}h2{border-bottom:3px double;padding-bottom:8px}b,.num{color:var(--red)}
-button,a,input{border-radius:0;background:transparent;color:inherit;font:inherit;border:none;text-align:left;min-height:48px;padding:10px 0}button{cursor:pointer}button:active,nav button:hover,#list button:hover{background:#78242510}:focus-visible{outline:2px solid var(--red);outline-offset:2px}a,.back{display:block;color:var(--red);font-size:15px;text-decoration:underline;text-underline-offset:4px}
-.stamp{display:inline-block;color:var(--red);border:3px double;padding:2px 9px;font-size:15px;font-weight:bold;letter-spacing:3px;transform:rotate(-5deg);white-space:nowrap}
-#gate{text-align:center}#gate h1{font-size:clamp(28px,8vw,38px);letter-spacing:.14em;margin:9vh 0 0}#gate p{margin:6px 0 7vh;color:var(--red);letter-spacing:5px}.slip{border-top:1px solid var(--line);padding:8px 0;font-size:15px}.slip:last-of-type{border-bottom:1px solid var(--line)}#enter{display:block;width:100%;background:var(--red);color:#fff8e8;text-align:center;margin:26px 0 10px;letter-spacing:4px}
-#state{font-size:14px}.alert header,.alert #state{background:#8b1817;color:white}.alert #state{padding:10px}.alert time{color:white}
-nav,#list{border-bottom:3px double}nav button,#list button{display:flex;align-items:center;gap:14px;width:100%;padding:15px 3px;border-bottom:1px solid var(--line)}nav button:last-child,#list button:last-child{border:0}nav button:after{content:'›';margin-left:auto;color:var(--red)}.num{font-size:16px;border-right:1px solid var(--line);padding-right:13px}aside{margin:28px 0 0;font-size:15px;line-height:1.8;color:#494138}aside p{margin:5px 0}#exit{display:block;margin:14px 0 0 auto;font-size:15px}input{width:100%;border:1px solid var(--line);padding:9px;background:#ffffff42}input::placeholder{color:#655d52}#list{margin:14px 0}#list button{flex-wrap:wrap;gap:4px 14px;justify-content:space-between}#list small{color:var(--red)}article{margin-top:12px}article p{white-space:pre-line;line-height:1.95;margin:4px 0 20px}ol{padding-left:28px;font-size:15px}li{border-bottom:1px solid var(--line);padding:10px 0}
+body{--ink:#9ef2c6;--edge:#34574a;--muted:#9ab4a8;background:#081310;color:#e0eee7;margin:0;font:16px/1.75 monospace;color-scheme:dark}
+body.alert{--ink:#ffab98;--edge:#89483e;--muted:#d6b2ac;background:#210e0c}
+main{max-width:680px;min-height:100vh;min-height:100svh;margin:auto;padding:0 clamp(22px,7vw,46px);display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:1px;gap:8px;color:var(--ink);padding:20px 0 12px;border-bottom:1px solid var(--edge)}footer{margin-top:auto;border:none;border-top:1px solid var(--edge);padding:12px 0 20px}small,footer{color:var(--muted)}
+button,input,a{display:block;width:100%;border:1px solid var(--edge);background:#ffffff04;color:var(--ink);font:inherit;border-radius:4px;padding:12px;text-align:left;text-decoration:none;min-height:48px}button{cursor:pointer}button:hover,button:active,a:hover{border-color:var(--ink)}:focus-visible{outline:2px solid var(--ink);outline-offset:3px}input{color:white}
+#gate,#desk{flex:1;display:flex;flex-direction:column}#gate,#home{margin:auto;width:100%;text-align:center;justify-content:center;padding:42px 0 64px}
+.logo{display:block;width:clamp(108px,32vw,144px);margin:0 auto;aspect-ratio:1}header .logo{width:32px;margin:0 4px 0 0}header span{margin-right:auto}
+h1{font-size:clamp(22px,6vw,28px);letter-spacing:2px;margin:16px 0 0}#gate p{letter-spacing:5px;color:var(--ink);margin:4px 0 clamp(38px,7vh,72px)}#enter{background:var(--ink);color:#10291e;text-align:center;max-width:254px;margin:0 auto 16px;font-weight:bold}
+#home .logo{width:100px}#status{margin:16px 0 clamp(32px,6vh,60px);color:var(--ink);font-size:14px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:340px;margin:auto}nav button{text-align:center;padding:13px 2px;font-size:14px}nav span{opacity:.68}
+#warning{border-left:3px solid var(--ink);padding:10px;margin-top:20px;background:#ffffff08;color:var(--ink);font-size:14px}
+.page{padding:18px 0 56px}.back{border:0;background:none;width:auto;padding:8px 0;font-size:14px}.back:hover{text-decoration:underline}h2{font-size:20px;margin:26px 0 20px}#list{display:grid;gap:14px;margin:20px 0 36px}#list small{display:block}a{font-size:14px;text-align:center}article{margin-top:26px}article h2{margin:6px 0 28px}b{color:var(--ink)}article p{white-space:pre-line;line-height:1.95;margin:8px 0 30px}ol{padding-left:24px;font-size:14px}li{margin:12px 0}
+@media(max-width:340px){nav{gap:10px}nav span{display:none}header{letter-spacing:0}}
+@media(max-height:540px){#gate,#home{padding:24px 0}.logo,#home .logo{width:74px}#gate p,#status{margin-bottom:22px}}
+@media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:show .25s ease-out}@keyframes show{from{opacity:0;transform:translateY(4px)}}}
 </style></head><body><main>
-<header><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="31" stroke-dasharray="60 5"/><path id="ray" d="M50 2V36M41 27L50 36 59 27"/><use href="#ray" transform="rotate(120 50 50)"/><use href="#ray" transform="rotate(240 50 50)"/></svg><div><strong>SCP 基金会</strong><small>SCP FOUNDATION</small></div></header>
-<section id="gate"><div class="row"><span>CN-07 / RA-02</span><span class="stamp">内部传阅</span></div>
-<h1>档案调阅簿</h1><p>控制 · 收容 · 保护</p>
-<div class="slip"><span>保管单位</span><strong>第七站点档案室</strong></div><div class="slip"><span>卷别</span><span>乙种　第二册</span></div><div class="slip"><span>版次</span><span>一九九八年修订本</span></div>
-<button id="enter">接入终端</button><small>本地演示 · 模拟二级许可</small></section>
-<section id="desk" hidden><div id="state" class="row"><span id="status" role="status"></span><time id="clock"></time></div>
-<section id="home"><h2>调阅总目</h2><div class="row" style="margin:17px 0"><span>CN-07 / 乙种第二册</span><span class="stamp">限二级以上</span></div>
-<nav aria-label="终端主菜单">
-<button id="archive"><span class="num">01</span>项目档案</button>
-<button id="log"><span class="num">02</span>操作日志</button>
-<button id="alarm" aria-pressed="false"><span class="num">03</span><span id="alarmLabel">警报演练</span></button>
-</nav><aside><b>档案室附记</b><p>本册自一九九八年起改用新编卷号。凡旧卷所引页码，仍以原装订本为准。</p><small>〔九八〕档字第 017 号</small></aside><button id="exit">断开连接　×</button></section>
-<section id="library" hidden><button class="back">← 返回总目</button><h2>项目档案</h2><small>本地馆藏 / 原创演示</small><input id="q" type="search" placeholder="检索编号、名称或等级" aria-label="搜索本地档案"><div id="list"></div><a href="https://scp-wiki-cn.wikidot.com/" target="_blank" rel="noopener noreferrer">访问 SCP 基金会中文分部 ↗</a></section>
-<section id="detail" hidden><button class="back" id="back">← 返回项目档案</button><article><div class="row"><small id="code"></small><span class="stamp">副本</span></div><h2 id="title"></h2><b>特殊收容措施</b><p id="care"></p><b>描述</b><p id="desc"></p></article></section>
-<section id="logs" hidden><button class="back">← 返回总目</button><h2>操作日志</h2><small>仅保留本次会话记录</small><ol id="history"></ol></section></section>
-<footer><span>非官方 · 本地模拟</span><span>SCiP-NET / 0.3</span></footer></main>
+<header><img id="mini" class="logo" alt="" hidden><span>SCiP-NET / CN-07</span><time id="clock"></time></header>
+<section id="gate"><img class="logo" alt="基金会徽标"><h1>SCP 基金会终端</h1><p>控制 · 收容 · 保护</p><button id="enter">接入终端 →</button><small>本地演示 / 模拟权限 02</small></section>
+<section id="desk" hidden><div id="warning" role="alert" hidden>▲ 演练中 / 模拟收容失效，请撤离 B 区</div>
+<section id="home"><img class="logo" alt="基金会徽标"><div id="status">本地终端就绪　/　权限 02</div>
+<nav aria-label="终端主菜单"><button id="archive"><span>01　</span>项目档案</button><button id="log"><span>02　</span>操作日志</button><button id="alarm" aria-pressed="false"><span>03　</span><label id="alarmLabel" style="pointer-events:none">警报演练</label></button><button id="exit"><span>04　</span>断开连接</button></nav></section>
+<section class="page" id="library" hidden><button class="back">← 返回首页</button><h2>项目档案 <small> / 本地演示</small></h2><input id="q" type="search" placeholder="搜索编号、名称或等级" aria-label="搜索本地档案"><div id="list"></div><a href="https://scp-wiki-cn.wikidot.com/" target="_blank" rel="noopener noreferrer">访问 SCP 基金会中文分部 ↗</a></section>
+<section class="page" id="detail" hidden><button class="back" id="back">← 返回项目档案</button><article><small id="code"></small><h2 id="title"></h2><b>特殊收容措施</b><p id="care"></p><b>描述</b><p id="desc"></p></article></section>
+<section class="page" id="logs" hidden><button class="back">← 返回首页</button><h2>操作日志</h2><small>仅保留本次会话记录</small><ol id="history"></ol></section></section>
+<footer><span>非官方 · 本地模拟</span><span>BUILD 0.4</span></footer></main>
 <script>
 const $=id=>document.getElementById(id), now=()=>new Date().toTimeString().slice(0,8);
+const emblem=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" fill="white">
+<path d="M497 262 A281 281 0 0 0 279 644 L310 625 A245 245 0 0 1 497 299Z M586 263 A281 281 0 0 1 803 638 L772 619 A245 245 0 0 0 586 300Z M325 721 A281 281 0 0 0 759 715 L728 697 A245 245 0 0 1 356 702Z"/>
+<path d="M527 58H554L553.5 396H615L539.5 505L464 395.5H526Z M369 149.5H711V174H369Z M121 779L408 601L375 548L509 555L456 677L423 625L135 802Z M121 595L142 582L323 872L301 885Z M962 767L669 600L700 545L567 557L625 677L655 623L948 791Z M938 574L960 587L785 881L764 869Z"/>
+</svg>`;
+const svgURL=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+for(const img of document.querySelectorAll('.logo'))img.src=svgURL(emblem);
+const icon=document.createElement('link');icon.rel='icon';icon.type='image/svg+xml';icon.href=svgURL(emblem.replace('<path','<rect width="1080" height="1080" fill="black"/><path'));document.head.append(icon);
 function tick(){$('clock').textContent=now()}tick();setInterval(tick,1000);
 const files=[
 ['DEMO-001','夜班电话','Euclid','将电话留在原值班室内。凌晨两点至三点之间，由两名值班员共同接听，严禁转接。','该机的电话线已于 1997 年剪断。来电者通常要求接通一间已拆除的病房。\n\n上周三，值班员询问对方床号。听筒里传来了值班室的门铃声。六秒后，有人按响了门铃。'],
 ['DEMO-002','失物招领处','Safe','每周一清点柜内物品。领取人须在登记簿上签字，不得提前取走物品。','这只铁柜每天会出现一件站内人员即将遗失的私人物品。\n\n研究员周某曾连续三天在柜内发现同一把钥匙。第四天，他把钥匙系在了手腕上。当天柜内出现了一截棉绳。'],
 ['DEMO-003','下行列车','Keter','封闭旧站台，保持照明。列车进站时，观察员须退至黄色警戒线后，禁止回应广播。','列车在没有铺设轨道的隧道内运行。车窗外可见本站在不同季节的景象。\n\n最近一次进站时，车内广播逐一念出了站台上所有观察员的姓名，随后补充道：“还有一位没下车。”']];
 function record(s){const li=document.createElement('li');li.textContent=now()+' '+s;$('history').prepend(li)}
-function show(id){for(const key of ['home','library','detail','logs'])$(key).hidden=key!==id;window.scrollTo(0,0)}
-function render(){const term=$('q').value.trim().toLowerCase();$('list').replaceChildren();for(const f of files){const [code,name,level,care,desc]=f;if(!f.slice(0,3).join(' ').toLowerCase().includes(term))continue;const btn=document.createElement('button'),meta=document.createElement('small');meta.textContent=code+' / '+level;btn.append(meta,name);btn.onclick=()=>{$('code').textContent=meta.textContent;$('title').textContent=name;$('care').textContent=care;$('desc').textContent=desc;record('调阅 '+code);show('detail')};$('list').append(btn)}if(!$('list').childElementCount)$('list').textContent='本地库中没有匹配的档案。'}
-function alarm(on){document.body.classList.toggle('alert',on);$('status').textContent=on?'演练：模拟收容失效，请撤离 B 区':'本地终端 / 二级许可';$('alarmLabel').textContent=on?'解除警报':'警报演练';$('alarm').setAttribute('aria-pressed',String(on))}
+function show(id){for(const key of ['home','library','detail','logs'])$(key).hidden=key!==id;$('mini').hidden=id==='home';window.scrollTo(0,0)}
+function render(){const term=$('q').value.trim().toLowerCase();$('list').replaceChildren();for(const f of files){const [code,name,level,care,desc]=f;if(!f.slice(0,3).join(' ').toLowerCase().includes(term))continue;const btn=document.createElement('button'),meta=document.createElement('small');meta.textContent=code+' / '+level;btn.append(meta,name+'　›');btn.onclick=()=>{$('code').textContent=meta.textContent;$('title').textContent=name;$('care').textContent=care;$('desc').textContent=desc;record('调阅 '+code);show('detail')};$('list').append(btn)}if(!$('list').childElementCount)$('list').textContent='本地库中没有匹配的档案。'}
+function alarm(on){document.body.classList.toggle('alert',on);$('warning').hidden=!on;$('status').textContent=on?'警报演练中　/　权限 02':'本地终端就绪　/　权限 02';$('alarmLabel').textContent=on?'解除警报':'警报演练';$('alarm').setAttribute('aria-pressed',String(on))}
 $('enter').onclick=()=>{$('gate').hidden=true;$('desk').hidden=false;alarm(false);record('接入本地终端');show('home');render()};
 for(const btn of document.querySelectorAll('.back'))btn.onclick=()=>show(btn.id==='back'?'library':'home');
 $('archive').onclick=()=>show('library');$('log').onclick=()=>show('logs');$('q').oninput=render;
 $('alarm').onclick=()=>{alarm(!document.body.classList.contains('alert'));record($('status').textContent)};
-$('exit').onclick=()=>{alarm(false);$('history').replaceChildren();$('q').value='';$('desk').hidden=true;$('gate').hidden=false;window.scrollTo(0,0)};
+$('exit').onclick=()=>{alarm(false);$('history').replaceChildren();$('q').value='';$('desk').hidden=true;$('gate').hidden=false;$('mini').hidden=true;window.scrollTo(0,0)};
 </script></body></html>
