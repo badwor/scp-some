@@ -1,0 +1,39 @@
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', 'index.html', 'settings.gradle', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: gradle --no-daemon :app:assembleDebug
+      - name: Check APK
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SCiP-Terminal-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify SCiP-Terminal-debug.apk
+          unzip -p SCiP-Terminal-debug.apk assets/index.html > /tmp/terminal.html
+          grep -F 'location.assign(wiki+slug)' /tmp/terminal.html
+          node -e "new Function(require('fs').readFileSync('/tmp/terminal.html','utf8').split('<script>')[1].split('</script>')[0])"
+          sha256sum SCiP-Terminal-debug.apk >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCiP-Terminal-debug
+          path: SCiP-Terminal-debug.apk
+          if-no-files-found: error
+          retention-days: 14
