@@ -1,7 +1,7 @@
 ;(() => {
   'use strict';
-  const home=document.getElementById('home'), desk=document.getElementById('desk'), main=document.querySelector('main');
-  if(!home||!desk||!main||document.getElementById('anomaly-lab'))return;
+  const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;
+  if(!main)return;
   const effects=[
     ['black','闪黑','空白监控格','摄像头 C-07 短暂丢失画面。'],
     ['shake','剧烈震动','门禁冲击回波','东侧门禁记录了一次不存在的冲击。'],
@@ -14,34 +14,25 @@
     ['noise','画面噪声','地图外信号','外环接收到了地图之外的信标。'],
     ['scramble','乱码重组','交班簿缺页','本次会话的最后一行曾被覆写。']
   ];
-  const lab=document.createElement('section');lab.id='anomaly-lab';lab.className='block';
-  lab.innerHTML=`<div class="row"><h3>异常效果测试</h3><span>临时 / CN-07</span></div>
-    <div class="anomaly-controls"><select aria-label="选择异常效果"></select><button type="button">触发效果</button></div>
-    <small>仅手动播放，包含短暂黑屏、反色和剧烈画面抖动。</small>`;
-  const map=document.getElementById('site-map');
-  if(map?.parentElement===home)home.insertBefore(lab,map);else home.append(lab);
-  const select=lab.querySelector('select'),trigger=lab.querySelector('button');
-  effects.forEach(([id,label],i)=>select.add(new Option(String(i+1).padStart(2,'0')+' / '+label,id)));
   const style=document.createElement('style');
   style.textContent=`
-    #anomaly-lab .row{border-bottom:1px solid var(--edge);min-height:44px}
-    .anomaly-controls{display:flex;gap:8px;margin:12px 0 8px}.anomaly-controls select{flex:1;min-width:0}.anomaly-controls button{width:auto;white-space:nowrap}
-    .anomaly-fx{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+    .anomaly-fx{position:fixed;inset:0;z-index:2147483640;pointer-events:none;overflow:hidden}
     body.anomaly-running{overflow-x:clip}
     .anomaly-fx canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-    .anomaly-recovery{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:var(--ink);font:12px/1.8 monospace;padding:24px}
-    .anomaly-recovery div{width:min(100%,310px);white-space:pre-line;border-left:2px solid var(--ink);padding-left:12px}
-    .anomaly-toast{position:fixed;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:22;width:min(calc(100% - 24px),390px);background:var(--panel);border:1px solid var(--edge);border-radius:8px;box-shadow:0 6px 24px #0008;overflow:hidden;padding:13px 14px 13px 50px;color:var(--ink)}
-    .anomaly-toast button{position:absolute;top:3px;left:3px;width:40px;height:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;background:none;font:20px monospace;color:var(--muted)}
-    .anomaly-toast strong{display:block;font-size:14px}.anomaly-toast p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
-    .anomaly-toast__track{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--edge)}
-    .anomaly-toast__track i{display:block;height:100%;background:var(--ink);transform-origin:left center}
+    .anomaly-recovery{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:var(--ink,#9ef2c6);font:12px/1.8 monospace;padding:24px}
+    .anomaly-recovery div{width:min(100%,310px);white-space:pre-line;border-left:2px solid currentColor;padding-left:12px}
+    .anomaly-toast{position:fixed;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:2147483641;width:min(calc(100% - 24px),390px);background:var(--panel,#10231d);border:1px solid var(--edge,#34574a);border-radius:8px;box-shadow:0 6px 24px #0008;overflow:hidden;padding:13px 14px 13px 50px;color:var(--ink,#9ef2c6)}
+    .anomaly-toast button{position:absolute;top:3px;left:3px;width:40px;height:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;background:none;font:20px monospace;color:var(--muted,#9ab4a8)}
+    .anomaly-toast strong{display:block;font-size:14px}.anomaly-toast p{margin:4px 0 0;color:var(--muted,#9ab4a8);font-size:13px;line-height:1.55}
+    .anomaly-toast__track{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--edge,#34574a)}
+    .anomaly-toast__track i{display:block;height:100%;background:var(--ink,#9ef2c6);transform-origin:left center}
   `;
   document.head.append(style);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const motion=()=>!reduced.matches&&document.body.classList.contains('motion');
-  const blocked=()=>document.hidden||home.hidden||desk.hidden||document.body.classList.contains('alert')||document.body.classList.contains('starting')||!!document.querySelector('dialog[open],.alarm-warning,.command-splash');
+  const motion=()=>!reduced.matches&&!document.body.classList.contains('no-motion');
+  const blocked=()=>document.hidden||document.body.classList.contains('alert')||document.body.classList.contains('starting')||!!document.querySelector('dialog[open],.alarm-warning,.command-splash');
   let current=null,closeToast=null;
+  const trigger={disabled:false};
   function dismissToast(){if(closeToast)closeToast();}
   function notify(title,detail){
     dismissToast();
@@ -64,7 +55,7 @@
   function play([id,label,title,detail]){
     if(current||blocked())return;
     dismissToast();
-    const result=()=>{notify(title,detail);if(typeof record==='function')record('异常效果测试 / '+label);};
+    const result=()=>{notify(title,detail);if(typeof record==='function')record('随机异常事件 / '+label);};
     if(!motion()||!main.animate){result();return;}
     const layer=document.createElement('div');layer.className='anomaly-fx';layer.setAttribute('aria-hidden','true');document.body.append(layer);
     const animations=[],timers=[],cleanup=[];
@@ -155,9 +146,18 @@
     }catch(_){finish(false);}
   }
   trigger.onclick=()=>{const effect=effects.find(row=>row[0]===select.value);if(effect)play(effect);};
+  function scheduleRandom(){
+    clearTimeout(scheduleRandom.timer);
+    scheduleRandom.timer=setTimeout(()=>{
+      if(!blocked()&&!current)play(effects[Math.floor(Math.random()*effects.length)]);
+      scheduleRandom();
+    },240000+Math.floor(Math.random()*120000));
+  }
+  scheduleRandom();
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();dismissToast();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){cancel();dismissToast();}});
   const observer=new MutationObserver(()=>{if(blocked()){cancel();dismissToast();}else if(current&&!motion())cancel();});
   [document.body,home,desk,document.getElementById('drawer')].filter(Boolean).forEach(node=>observer.observe(node,{attributes:true,attributeFilter:['class','hidden','open']}));
   if(reduced.addEventListener)reduced.addEventListener('change',()=>{if(reduced.matches){cancel();dismissToast();}});
+  window.__scipAnomalyTest={play,effects,stop:()=>clearTimeout(scheduleRandom.timer)};
 })();
