@@ -81,11 +81,11 @@
       animate(main,shifts.map(([x,y],i)=>({transform:`translate(${x}px,${y}px)`,filter:i===3?'none':'blur(.8px)',easing:'steps(1,end)'})),112);
     }
     function visibleText(){
-      const walker=document.createTreeWalker(home,NodeFilter.SHOW_TEXT),out=[];
+      const walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT),out=[];
       for(let n;(n=walker.nextNode())&&out.length<90;){
-        if(!n.nodeValue.trim()||n.parentElement.closest('#anomaly-lab,script,style,select,button,svg,[hidden]'))continue;
+        if(!n.nodeValue.trim()||n.parentElement.closest('script,style,select,svg,dialog,[hidden]'))continue;
         const range=document.createRange();range.selectNodeContents(n);const r=range.getBoundingClientRect();
-        if(r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight)out.push({node:n,original:n.nodeValue,value:null});
+        if(r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth)out.push({node:n,original:n.nodeValue,value:null});
       }return out;
     }
     function distort(scramble){
@@ -97,7 +97,7 @@
       after(()=>{
         nodes.forEach((row,i)=>{
           const chars=Array.from(row.original);
-          if(scramble){set(row,chars.map((c,j)=>/\s/.test(c)||(j+i)%3===0?c:('▓▒░#∷?'[(j+i)%6])).join(''));}
+          if(scramble){set(row,chars.map((c,j)=>/\s/.test(c)?c:('▓▒░#∷?'[(j+i)%6])).join(''));}
           else{
             for(let j=1;j+1<chars.length;j+=3){if(!/\s/.test(chars[j]+chars[j+1]))[chars[j],chars[j+1]]=[chars[j+1],chars[j]];}
             set(row,chars.join(''));
@@ -105,11 +105,12 @@
           }
         });
       },110);
-      if(scramble)for(const [delay,fraction] of [[460,.34],[690,.67],[895,.86]])after(()=>{
+      if(scramble)for(const [delay,fraction] of [[560,.26],[850,.52],[1110,.77]])after(()=>{
         nodes.forEach(row=>{if(row.value===null)return;const chars=Array.from(row.original);const cut=Math.ceil(chars.length*fraction);set(row,chars.slice(0,cut).join('')+Array.from(row.value).slice(cut).join(''));});
       },delay);
-      after(()=>{glitch();restore();shifted.forEach(a=>a.cancel());},1080);
-      done(1210);
+      const recover=scramble?1370:1080;
+      after(()=>{glitch();restore();shifted.forEach(a=>a.cancel());},recover);
+      done(recover+140);
     }
     current=finish;trigger.disabled=true;document.body.classList.add('anomaly-running');
     try{
@@ -128,6 +129,7 @@
         }
         case 'invert':animate(document.documentElement,[{filter:'invert(1)'},{filter:'invert(1)'}],730);done(730);break;
         case 'offset':distort(false);break;
+        case 'scramble':distort(true);break;
         case 'power':{
           layer.style.background='#000';const boot=document.createElement('div');boot.className='anomaly-recovery';const text=document.createElement('div');boot.append(text);boot.hidden=true;layer.append(boot);
           after(()=>{boot.hidden=false;text.textContent='CN-07 / POWER RESTORED';},920);
@@ -148,6 +150,7 @@
             refresh();const interval=setInterval(refresh,75);cleanup.push(()=>clearInterval(interval));
           }done(1050);break;
         }
+        default:finish(false);break;
       }
     }catch(_){finish(false);}
   }
