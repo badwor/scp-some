@@ -45,7 +45,7 @@ needle = "  document.addEventListener('visibilitychange',()=>{if(document.hidden
 if insert not in s:
     assert needle in s
     s=s.replace(needle,insert+needle,1)
-replace("})();\n", "  window.__scipAnomalyTest={play,effects};\n})();\n")
+replace("})();\n", "  window.__scipAnomalyTest={play,effects,stop:()=>clearTimeout(scheduleRandom.timer)};\n})();\n")
 p.write_text(s, encoding='utf-8')
 subprocess.run(['node', '--check', str(p)], check=True)
 subprocess.run(['python3', 'scripts/check-anomaly-browser.py'], check=True)
