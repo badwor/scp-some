@@ -22,16 +22,18 @@ public class MainActivity extends Activity {
     ProgressBar bar;
     TextView status;
     Button controls;
-    String lastUrl,extractor,template,articleUrl;
+    ArchiveMotion lock;
+    String lastUrl,extractor,template,typing,articleUrl;
     volatile ArticlePage local;
     ValueCallback<Uri[]> pending;
     byte[] png;
-    int request, session;
-    boolean terminalMode,ready,failed,extracting,fromCatalog,resetHistory;
+    int request,session;
+    boolean terminalMode,ready,failed,extracting,fromCatalog,resetHistory,motionAllowed,looking;
     record ArticlePage(String url, byte[] body) {}
 
     int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     boolean official(Uri u){return "https".equals(u.getScheme())&&HOST.equalsIgnoreCase(u.getEncodedAuthority());}
+    boolean project(Uri u){return official(u)&&u.getPath()!=null&&u.getPath().matches("(?i)/scp-(cn-)?[0-9]{1,5}(-[a-z0-9]+)?/?");}
     boolean isCatalog(String s){return CN.equals(s)||EN.equals(s);}
     void notice(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     void browser(){if(lastUrl!=null&&official(Uri.parse(lastUrl)))external(Uri.parse(lastUrl));}
@@ -45,19 +47,29 @@ public class MainActivity extends Activity {
     }
     WebResourceResponse block(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
     WebResourceResponse asset(String name){try{return new WebResourceResponse("text/html","UTF-8",getAssets().open(name));}catch(IOException e){return block();}}
-    void show(WebView w){for(WebView view:new WebView[]{terminal,reader,article,catalog})view.setVisibility(view==w?View.VISIBLE:View.GONE);controls.setVisibility(w==terminal?View.GONE:View.VISIBLE);if(w==terminal||w==catalog)bar.setVisibility(View.GONE);}
+    void show(WebView w){for(WebView view:new WebView[]{terminal,reader,article,catalog})view.setVisibility(view==w?View.VISIBLE:View.GONE);controls.setVisibility(w==terminal?View.GONE:View.VISIBLE);if(w!=reader)bar.setVisibility(View.GONE);}
     void message(String s){status.setText(s);status.setVisibility(s.isEmpty()?View.GONE:View.VISIBLE);}
     void preference(boolean enabled){terminalMode=enabled;getPreferences(MODE_PRIVATE).edit().putBoolean("terminal_reader",enabled).apply();}
+    void stopMotion(){looking=false;lock.cancel();}
+    void finishMotion(){looking=false;lock.finish();}
+    void startMotion(String url){
+        stopMotion();if(!project(Uri.parse(url)))return;looking=true;final int visit=session;
+        terminal.evaluateJavascript("(()=>{try{return document.body.classList.contains('motion')&&!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})()",v->{
+            if(visit!=session)return;motionAllowed="true".equals(v)&&android.animation.ValueAnimator.areAnimatorsEnabled();
+            if(!looking||!motionAllowed)return;
+            lock.start();area.postDelayed(()->{if(visit==session&&looking)stopMotion();},9000);
+        });
+    }
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         terminalMode=getPreferences(MODE_PRIVATE).getBoolean("terminal_reader",false);
-        extractor=TerminalArticle.asset(this,"reader-mode.js");template=TerminalArticle.asset(this,"reader-page.html");
+        extractor=TerminalArticle.asset(this,"reader-mode.js");template=TerminalArticle.asset(this,"reader-page.html");typing=TerminalArticle.asset(this,"article-motion.js");
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xff081310);
         if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets p=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});}
         area=new FrameLayout(this);root.addView(area,new FrameLayout.LayoutParams(-1,-1));
-        terminal=make(true);reader=make(true);article=make(false);catalog=make(true);
+        terminal=make(true);reader=make(true);article=make(true);article.getSettings().setDomStorageEnabled(false);catalog=make(true);
         reader.getSettings().setBuiltInZoomControls(true);reader.getSettings().setDisplayZoomControls(false);reader.getSettings().setUseWideViewPort(true);reader.getSettings().setLoadWithOverviewMode(true);
         for(WebView view:new WebView[]{terminal,reader,article,catalog})area.addView(view,new FrameLayout.LayoutParams(-1,-1));
         controls=new Button(this);controls.setText("⋯");controls.setTextSize(24);controls.setTextColor(0xff9ef2c6);controls.setPadding(0,0,0,0);controls.setContentDescription("阅读操作");
@@ -66,6 +78,7 @@ public class MainActivity extends Activity {
         status=new TextView(this);status.setTextColor(0xffe3f1ea);status.setBackgroundColor(0xf0173127);status.setPadding(dp(12),dp(8),dp(12),dp(8));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         FrameLayout.LayoutParams hint=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);hint.setMargins(dp(14),0,dp(14),dp(77));root.addView(status,hint);
         bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);root.addView(bar,new FrameLayout.LayoutParams(-1,dp(2),Gravity.BOTTOM));
+        lock=new ArchiveMotion(this);lock.setElevation(dp(8));lock.setOnClickListener(v->stopMotion());root.addView(lock,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);message("");show(terminal);setupTerminal();setupCatalog();setupReader();setupArticle();terminal.loadUrl(HOME);
     }
     void menu(){
@@ -78,8 +91,8 @@ public class MainActivity extends Activity {
         }
         menu.setOnMenuItemClickListener(item->{switch(item.getItemId()){
             case 1:closeReader();break;case 2:readerBack();break;
-            case 3:if(extracting||article.getVisibility()==View.VISIBLE){preference(false);cancelArticle();message("");show(reader);}else{preference(true);extract(true);}break;
-            case 4:if(lastUrl!=null)reader.loadUrl(lastUrl);break;case 5:browser();break;default:return false;
+            case 3:if(extracting||article.getVisibility()==View.VISIBLE){preference(false);cancelArticle();stopMotion();message("");show(reader);}else{preference(true);extract(true);}break;
+            case 4:if(lastUrl!=null){String url=lastUrl;session++;startMotion(url);reader.loadUrl(url);}break;case 5:browser();break;default:return false;
         }return true;});menu.show();
     }
     void setupTerminal(){
@@ -105,9 +118,10 @@ public class MainActivity extends Activity {
         @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&isCatalog(r.getUrl().toString())?asset("catalog.html"):block();}
         @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){if(!r.isForMainFrame())return true;if(isCatalog(r.getUrl().toString()))return false;if(isCatalog(w.getUrl())&&official(r.getUrl()))openReader(r.getUrl().toString(),true);return true;}
     });}
+    void follow(String url){session++;startMotion(url);reader.loadUrl(url);}
     void setupReader(){
         reader.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){Uri u=r.getUrl();if(!r.isForMainFrame())return !"https".equals(u.getScheme());if(official(u))return false;if(r.hasGesture())external(u);return true;}
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){Uri u=r.getUrl();if(!r.isForMainFrame())return !"https".equals(u.getScheme());if(official(u)){if(r.hasGesture()&&u.getFragment()==null){session++;startMotion(u.toString());}return false;}if(r.hasGesture())external(u);return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&!official(r.getUrl())?block():null;}
             @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap f){
                 if(!official(Uri.parse(url))||catalog.getVisibility()==View.VISIBLE||terminal.getVisibility()==View.VISIBLE)return;
@@ -116,19 +130,19 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView w,String url){
                 if(!url.equals(lastUrl)||!url.equals(w.getUrl())||!official(Uri.parse(url))||reader.getVisibility()!=View.VISIBLE||failed)return;
                 if(resetHistory){w.clearHistory();resetHistory=false;}
-                ready=true;bar.setVisibility(View.GONE);extract(false);
+                ready=true;bar.setVisibility(View.GONE);if(terminalMode&&!extracting)extract(false);else if(!extracting)finishMotion();
             }
             @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&r.getUrl().toString().equals(lastUrl))fail(e.getDescription().toString());}
             @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&r.getUrl().toString().equals(lastUrl))fail("HTTP "+e.getStatusCode());}
         });
-        reader.setWebChromeClient(new WebChromeClient(){@Override public void onProgressChanged(WebView w,int p){if(reader.getVisibility()==View.VISIBLE){bar.setProgress(p);bar.setVisibility(p==100||failed?View.GONE:View.VISIBLE);}}});
+        reader.setWebChromeClient(new WebChromeClient(){@Override public void onProgressChanged(WebView w,int p){if(reader.getVisibility()==View.VISIBLE){lock.loading(p);bar.setProgress(p);bar.setVisibility(p==100||failed||lock.active()?View.GONE:View.VISIBLE);}}});
     }
     void setupArticle(){article.setWebViewClient(new WebViewClient(){
         @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
             String url=r.getUrl().toString();ArticlePage p=local;
             if(r.isForMainFrame()){
                 if(p==null||!p.url().equals(url))return block();
-                return new WebResourceResponse("text/html","UTF-8",200,"OK",java.util.Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(p.body()));
+                return new WebResourceResponse("text/html","UTF-8",200,"OK",java.util.Map.of("Cache-Control","no-store","Content-Security-Policy","default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"),new ByteArrayInputStream(p.body()));
             }
             if(!"https".equals(r.getUrl().getScheme())||"appassets.androidplatform.net".equals(r.getUrl().getHost()))return block();return null;
         }
@@ -136,13 +150,18 @@ public class MainActivity extends Activity {
             Uri u=r.getUrl();if(!r.isForMainFrame())return true;
             if(articleUrl!=null&&u.toString().startsWith(articleUrl+"#"))return false;
             if(r.hasGesture()&&article.getVisibility()==View.VISIBLE){
-                if(official(u)){Uri current=Uri.parse(lastUrl);if(current.buildUpon().fragment(null).build().equals(u.buildUpon().fragment(null).build())&&u.getFragment()==null){preference(false);cancelArticle();message("");show(reader);}else reader.loadUrl(u.toString());}
+                if(official(u)){Uri current=Uri.parse(lastUrl);if(current.buildUpon().fragment(null).build().equals(u.buildUpon().fragment(null).build())&&u.getFragment()==null){preference(false);cancelArticle();message("");show(reader);}else follow(u.toString());}
                 else external(u);
             }
             return true;
         }
         @Override public void onPageCommitVisible(WebView w,String url){
-            if(extracting&&url.equals(articleUrl)&&reader.getVisibility()==View.VISIBLE&&terminalMode){extracting=false;message("");show(article);}
+            if(extracting&&url.equals(articleUrl)&&reader.getVisibility()==View.VISIBLE&&terminalMode){
+                extracting=false;message("");show(article);
+                final int token=request;final boolean play=motionAllowed;
+                looking=false;
+                lock.finish(()->{if(play&&request==token&&article.getVisibility()==View.VISIBLE&&typing!=null)article.evaluateJavascript(typing,null);});
+            }
         }
         @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&r.getUrl().toString().equals(articleUrl))articleFailure("终端排版页加载失败，已保留原站。");}
         @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&r.getUrl().toString().equals(articleUrl))articleFailure("终端排版页加载失败，已保留原站。");}
@@ -150,8 +169,8 @@ public class MainActivity extends Activity {
     void extract(boolean user){
         if(!terminalMode||!ready||failed||reader.getVisibility()!=View.VISIBLE||extracting)return;
         final String url=reader.getUrl();
-        if(url==null||!official(Uri.parse(url))||extractor==null||template==null){if(user)message("当前页面不能提取，仍显示原站。");return;}
-        final int token=++request;extracting=true;message("正在整理档案正文…");
+        if(url==null||!official(Uri.parse(url))||extractor==null||template==null){stopMotion();if(user)message("当前页面不能提取，仍显示原站。");return;}
+        final int token=++request;extracting=true;lock.loading(100);message("正在整理档案正文…");
         area.postDelayed(()->{if(request==token&&extracting)articleFailure("终端排版超时，已保留原站。");},12000);
         reader.evaluateJavascript(extractor,result->{
             if(token!=request||!terminalMode||!url.equals(reader.getUrl())||reader.getVisibility()!=View.VISIBLE)return;
@@ -159,17 +178,17 @@ public class MainActivity extends Activity {
             if(html==null){articleFailure("未找到可读正文，仍显示原站。");return;}
             articleUrl=TerminalArticle.LOCAL+token+".html";
             local=new ArticlePage(articleUrl,html.getBytes(StandardCharsets.UTF_8));
-            // GONE WebViews may never produce a visual commit. Load behind the still-visible original.
             article.setVisibility(View.VISIBLE);reader.bringToFront();article.loadUrl(articleUrl);
         });
     }
     void cancelArticle(){request++;extracting=false;articleUrl=null;local=null;article.stopLoading();article.setVisibility(View.GONE);}
-    void articleFailure(String text){cancelArticle();show(reader);message(text);}
-    void fail(String text){failed=true;ready=false;cancelArticle();bar.setVisibility(View.GONE);if(reader.getVisibility()==View.VISIBLE)message("中文分部加载失败："+text+"。可重试或打开浏览器。");}
-    void openReader(String url,boolean catalogSource){lastUrl=url;fromCatalog=catalogSource;resetHistory=true;ready=false;failed=false;cancelArticle();show(reader);message("");reader.loadUrl(url);}
-    void closeReader(){session++;ready=false;lastUrl=null;cancelArticle();show(terminal);reader.stopLoading();message("");terminal.requestFocus();}
-    void readerBack(){if(catalog.getVisibility()==View.VISIBLE){closeReader();return;}if(!resetHistory&&reader.canGoBack()){cancelArticle();show(reader);reader.goBack();}else if(fromCatalog){session++;ready=false;lastUrl=null;cancelArticle();show(catalog);reader.stopLoading();message("");}else closeReader();}
+    void articleFailure(String text){cancelArticle();stopMotion();show(reader);message(text);}
+    void fail(String text){failed=true;ready=false;cancelArticle();stopMotion();bar.setVisibility(View.GONE);if(reader.getVisibility()==View.VISIBLE)message("中文分部加载失败："+text+"。可重试或打开浏览器。");}
+    void openReader(String url,boolean catalogSource){lastUrl=url;fromCatalog=catalogSource;resetHistory=true;ready=false;failed=false;cancelArticle();show(reader);message("");follow(url);}
+    void closeReader(){session++;ready=false;lastUrl=null;cancelArticle();stopMotion();show(terminal);reader.stopLoading();message("");terminal.requestFocus();}
+    void readerBack(){stopMotion();if(catalog.getVisibility()==View.VISIBLE){closeReader();return;}if(!resetHistory&&reader.canGoBack()){session++;cancelArticle();show(reader);reader.goBack();}else if(fromCatalog){session++;ready=false;lastUrl=null;cancelArticle();show(catalog);reader.stopLoading();message("");}else closeReader();}
     @Override public void onBackPressed(){
+        if(lock.active()){stopMotion();return;}
         if(terminal.getVisibility()!=View.VISIBLE){readerBack();return;}
         terminal.evaluateJavascript("(()=>{if(!$('boot').hidden){$('skip').click();return true}if($('drawer').open){$('close').click();return true}const b=document.querySelector('#desk:not([hidden]) > section:not([hidden]) .back');if(b){b.click();return true}return false})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
     }
@@ -187,5 +206,5 @@ public class MainActivity extends Activity {
         if(code==SAVE){byte[] bytes=png;png=null;if(bytes==null||u==null)return;final Uri dest=u;
             new Thread(()->{try(OutputStream out=getContentResolver().openOutputStream(dest,"wt")){if(out==null)throw new IOException();out.write(bytes);}catch(Exception e){runOnUiThread(()->notice("保存失败"));return;}runOnUiThread(()->notice("工作证已保存"));}).start();}
     }
-    @Override protected void onDestroy(){cancelArticle();if(pending!=null)pending.onReceiveValue(null);for(WebView w:new WebView[]{terminal,reader,article,catalog}){area.removeView(w);w.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){session++;cancelArticle();stopMotion();if(pending!=null)pending.onReceiveValue(null);for(WebView w:new WebView[]{terminal,reader,article,catalog}){area.removeView(w);w.destroy();}super.onDestroy();}
 }

@@ -1,12 +1,11 @@
 package cn.badwor.scip;
 
-import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.*;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.accessibility.AccessibilityManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.*;
 import android.content.res.ColorStateList;
@@ -16,6 +15,7 @@ final class ArchiveMotion extends LinearLayout {
     final ProgressBar progress;
     long began;
     int epoch;
+    ValueAnimator anim;
     ArchiveMotion(Context c){
         super(c);setGravity(android.view.Gravity.CENTER);setBackgroundColor(0xff081310);setClickable(true);setVisibility(GONE);
         box=new LinearLayout(c);box.setGravity(android.view.Gravity.CENTER);box.setOrientation(VERTICAL);box.setPadding(dp(28),0,dp(28),0);
@@ -28,15 +28,17 @@ final class ArchiveMotion extends LinearLayout {
         TextView label=new TextView(c);label.setText("权限调取…");label.setTextColor(0xffb7d1c5);label.setTextSize(13);row.addView(label);
         progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);progress.setProgressTintList(ColorStateList.valueOf(0xff9ef2c6));progress.setMax(100);
         LayoutParams track=new LayoutParams(0,dp(4),1);track.leftMargin=dp(12);row.addView(progress,track);
-        setContentDescription("权限调取中，点击跳过动画");setOnClickListener(v->cancel());
+        setContentDescription("权限调取中，点击跳过动画");
     }
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     void blur(float radius){if(Build.VERSION.SDK_INT>=31)box.setRenderEffect(radius>.5f?RenderEffect.createBlurEffect(radius,radius,Shader.TileMode.CLAMP):null);}
-    void start(){cancel();began=SystemClock.uptimeMillis();setVisibility(VISIBLE);bringToFront();box.setScaleX(1.18f);box.setScaleY(1.18f);box.setAlpha(.24f);progress.setProgress(3);blur(8);
-        int t=epoch;ObjectAnimator focus=ObjectAnimator.ofFloat(box,"alpha",.24f,1f);focus.setDuration(300);focus.addUpdateListener(a->{if(t!=epoch)return;float f=a.getAnimatedFraction();box.setScaleX(1.18f-.18f*f);box.setScaleY(1.18f-.18f*f);blur(8*(1-f));});focus.setInterpolator(new DecelerateInterpolator());focus.start();
+    void start(){cancel();began=SystemClock.uptimeMillis();setVisibility(VISIBLE);bringToFront();box.setScaleX(1.18f);box.setScaleY(1.18f);box.setAlpha(.24f);progress.setProgress(3);blur(dp(7));
+        anim=ValueAnimator.ofFloat(0,1);anim.setDuration(300);anim.setInterpolator(new DecelerateInterpolator());anim.addUpdateListener(a->{float f=(float)a.getAnimatedValue();box.setAlpha(.24f+.76f*f);box.setScaleX(1.18f-.18f*f);box.setScaleY(1.18f-.18f*f);blur(dp(7)*(1-f));});anim.start();
     }
     boolean active(){return getVisibility()==VISIBLE;}
-    void loading(int p){if(active())progress.setProgress(Math.max(progress.getProgress(),Math.min(74,p*74/100)),true);}
-    void finish(){if(!active())return;int t=epoch;progress.setProgress(100,true);postDelayed(()->{if(t!=epoch)return;ObjectAnimator fade=ObjectAnimator.ofFloat(this,"alpha",1f,0f);fade.setDuration(180);fade.addUpdateListener(a->{if(t==epoch){float f=a.getAnimatedFraction();blur(9*f);box.setScaleX(1-.1f*f);box.setScaleY(1-.1f*f);}});fade.start();postDelayed(()->{if(t==epoch)cancel();},185);},Math.max(100,520-(SystemClock.uptimeMillis()-began)));}
-    void cancel(){epoch++;animate().cancel();setVisibility(GONE);setAlpha(1);blur(0);}
+    void loading(int p){if(active())progress.setProgress(Math.max(progress.getProgress(),Math.min(88,p*88/100)),true);}
+    void finish(){finish(()->{});}
+    void finish(Runnable reveal){if(!active()){reveal.run();return;}int t=++epoch;progress.setProgress(100,true);
+        postDelayed(()->{if(t!=epoch)return;if(anim!=null)anim.cancel();reveal.run();anim=ValueAnimator.ofFloat(0,1);anim.setDuration(180);anim.addUpdateListener(a->{float f=(float)a.getAnimatedValue();setAlpha(1-f);blur(dp(8)*f);box.setScaleX(1-.08f*f);box.setScaleY(1-.08f*f);});anim.start();postDelayed(()->{if(t==epoch)cancel();},200);},Math.max(65,480-(SystemClock.uptimeMillis()-began)));}
+    void cancel(){epoch++;if(anim!=null){anim.cancel();anim=null;}setVisibility(GONE);setAlpha(1);blur(0);}
 }
