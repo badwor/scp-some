@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import subprocess
 
 p = Path('app/src/main/assets/anomaly-events.js')
@@ -10,19 +11,63 @@ def replace(old, new):
     assert s.count(old) == 1, old
     s = s.replace(old, new, 1)
 
-replace('document.createTreeWalker(home,NodeFilter.SHOW_TEXT)', 'document.createTreeWalker(main,NodeFilter.SHOW_TEXT)')
-replace('#anomaly-lab,script,style,select,button,svg,[hidden]', 'script,style,select,svg,dialog,[hidden]')
-replace('r.bottom>0&&r.top<innerHeight)out.push', 'r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth)out.push')
-replace("if(scramble){set(row,chars.map((c,j)=>/\\s/.test(c)||(j+i)%3===0?c:('▓▒░#∷?'[(j+i)%6])).join(''));}", "if(scramble){set(row,chars.map((c,j)=>/\\s/.test(c)?c:('▓▒░#∷?'[(j+i)%6])).join(''));}")
-replace('[[460,.34],[690,.67],[895,.86]]', '[[560,.26],[850,.52],[1110,.77]]')
-replace('      after(()=>{glitch();restore();shifted.forEach(a=>a.cancel());},1080);\n      done(1210);', '      const recover=scramble?1370:1080;\n      after(()=>{glitch();restore();shifted.forEach(a=>a.cancel());},recover);\n      done(recover+140);')
-replace("        case 'offset':distort(false);break;", "        case 'offset':distort(false);break;\n        case 'scramble':distort(true);break;")
-replace('          }done(1050);break;\n        }\n      }', '          }done(1050);break;\n        }\n        default:finish(false);break;\n      }')
+replace("  const home=document.getElementById('home'), desk=document.getElementById('desk'), main=document.querySelector('main');\n  if(!home||!desk||!main||document.getElementById('anomaly-lab'))return;", "  const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;\n  if(!main)return;")
+s = re.sub(r"  const lab=.*?  document\.head\.append\(style\);\n", """  const style=document.createElement('style');
+  style.textContent=`
+    .anomaly-fx{position:fixed;inset:0;z-index:2147483640;pointer-events:none;overflow:hidden}
+    body.anomaly-running{overflow-x:clip}
+    .anomaly-fx canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+    .anomaly-recovery{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:var(--ink,#9ef2c6);font:12px/1.8 monospace;padding:24px}
+    .anomaly-recovery div{width:min(100%,310px);white-space:pre-line;border-left:2px solid currentColor;padding-left:12px}
+    .anomaly-toast{position:fixed;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:2147483641;width:min(calc(100% - 24px),390px);background:var(--panel,#10231d);border:1px solid var(--edge,#34574a);border-radius:8px;box-shadow:0 6px 24px #0008;overflow:hidden;padding:13px 14px 13px 50px;color:var(--ink,#9ef2c6)}
+    .anomaly-toast button{position:absolute;top:3px;left:3px;width:40px;height:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;background:none;font:20px monospace;color:var(--muted,#9ab4a8)}
+    .anomaly-toast strong{display:block;font-size:14px}.anomaly-toast p{margin:4px 0 0;color:var(--muted,#9ab4a8);font-size:13px;line-height:1.55}
+    .anomaly-toast__track{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--edge,#34574a)}
+    .anomaly-toast__track i{display:block;height:100%;background:var(--ink,#9ef2c6);transform-origin:left center}
+  `;
+  document.head.append(style);
+""", s, count=1, flags=re.S)
+replace("  const motion=()=>!reduced.matches&&document.body.classList.contains('motion');", "  const motion=()=>!reduced.matches&&!document.body.classList.contains('no-motion');")
+replace("  const blocked=()=>document.hidden||home.hidden||desk.hidden||document.body.classList.contains('alert')||", "  const blocked=()=>document.hidden||document.body.classList.contains('alert')||")
+replace("  let current=null,closeToast=null;", "  let current=null,closeToast=null;\n  const trigger={disabled:false};")
+replace("if(typeof record==='function')record('异常效果测试 / '+label)", "if(typeof record==='function')record('随机异常事件 / '+label)")
+replace("  trigger.onclick=()=>{const effect=effects.find(row=>row[0]===select.value);if(effect)play(effect);};\n", "")
+insert = """  function scheduleRandom(){
+    clearTimeout(scheduleRandom.timer);
+    scheduleRandom.timer=setTimeout(()=>{
+      if(!blocked()&&!current)play(effects[Math.floor(Math.random()*effects.length)]);
+      scheduleRandom();
+    },240000+Math.floor(Math.random()*120000));
+  }
+  scheduleRandom();
+"""
+needle = "  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();dismissToast();}});\n"
+if insert not in s:
+    assert needle in s
+    s=s.replace(needle,insert+needle,1)
+replace("})();\n", "  window.__scipAnomalyTest={play,effects};\n})();\n")
 p.write_text(s, encoding='utf-8')
 subprocess.run(['node', '--check', str(p)], check=True)
 subprocess.run(['python3', 'scripts/check-anomaly-browser.py'], check=True)
 
 g = Path('app/build.gradle')
-s = g.read_text(encoding='utf-8').replace('versionCode 147\n','versionCode 148\n').replace("versionName '0.9.57'","versionName '0.9.58'")
-assert 'versionCode 148\n' in s and "versionName '0.9.58'" in s and "+anomalyEvents.getText('UTF-8')+" in s
-g.write_text(s, encoding='utf-8')
+gs = g.read_text(encoding='utf-8')
+gs = gs.replace('versionCode 148\n','versionCode 149\n').replace("versionName '0.9.58'","versionName '0.9.59'")
+if "def readerPage = file('src/main/assets/reader-page.html')" not in gs:
+    gs=gs.replace("def anomalyEvents = file('src/main/assets/anomaly-events.js')", "def anomalyEvents = file('src/main/assets/anomaly-events.js')\ndef readerPage = file('src/main/assets/reader-page.html')")
+    gs=gs.replace("    inputs.file anomalyEvents\n", "    inputs.file anomalyEvents\n    inputs.file readerPage\n")
+    old="""        File out=output.get().asFile
+        out.parentFile.mkdirs()
+        out.setText(html,'UTF-8')
+"""
+    new="""        File out=output.get().asFile
+        out.parentFile.mkdirs()
+        out.setText(html,'UTF-8')
+        File readingOut=new File(out.parentFile,'reader-page.html')
+        String reading=readerPage.getText('UTF-8')
+        reading=reading.replace('</body>','<script>'+anomalyEvents.getText('UTF-8')+'</script></body>')
+        readingOut.setText(reading,'UTF-8')
+"""
+    assert old in gs
+    gs=gs.replace(old,new,1)
+g.write_text(gs, encoding='utf-8')
