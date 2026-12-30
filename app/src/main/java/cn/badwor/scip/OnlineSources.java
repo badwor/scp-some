@@ -104,6 +104,6 @@ final class OnlineSources {
             else excerpt=paragraphs.get(randomParagraph?ThreadLocalRandom.current().nextInt(paragraphs.size()):0);
             if(excerpt.length()>240)excerpt=excerpt.substring(0,240)+"…";
             out.put("title",title.text().trim()).put("excerpt",excerpt).put("code",slug.toUpperCase(Locale.ROOT)).put("url",source.toString()).put("online",true);return out;
-        }catch(Exception e){return out.put("online",false);}
+        }catch(Exception e){try{out.put("online",false);}catch(Exception ignored){}return out;}
     }
 }
