@@ -29,23 +29,30 @@
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     ctx.clearRect(0,0,w,h);ctx.fillStyle=`rgba(0,0,0,${dark})`;ctx.fillRect(0,0,w,h);
-    const length=w*.75, half=Math.min(h*.135,w*.24);
+    const length=w*.84, half=Math.min(h*.17,w*.30);
+    // Inward axes stay nearly horizontal; each row has its own small tilt.
+    const tilts=[[-5,2,5.5],[4,-2.5,-6]];
     for(const mode of ['destination-out','source-over']){
       ctx.globalCompositeOperation=mode;
       for(const [i,side] of sides.entries()){
         if(levels[i]<=0)continue;
         const left=side==='left';
-        for(const row of lampRows){
+        for(const [j,row] of lampRows.entries()){
           ctx.save();ctx.translate(w*(left?-.16:1.16),h*(row+(left?-.055:.055)));ctx.scale(left?1:-1,1);
+          ctx.rotate(tilts[i][j]*Math.PI/180);
           const cut=mode==='destination-out';
           const g=ctx.createLinearGradient(0,0,length,0);
           g.addColorStop(0,cut?'rgba(0,0,0,1)':'rgba(255,123,105,.19)');
-          g.addColorStop(.58,cut?'rgba(0,0,0,.94)':'rgba(255,98,82,.13)');
+          g.addColorStop(.48,cut?'rgba(0,0,0,.88)':'rgba(255,98,82,.12)');
+          g.addColorStop(.83,cut?'rgba(0,0,0,.27)':'rgba(255,87,70,.035)');
           g.addColorStop(1,cut?'rgba(0,0,0,0)':'rgba(255,75,60,0)');
           ctx.fillStyle=g;
-          // Nested widths soften the cone edges without painting over the central shadows.
-          for(let k=0;k<9;k++){
-            const edge=half*(1-k*.058);ctx.globalAlpha=levels[i]*(cut?.30:.14);
+          // Give the widest layers the least weight for a soft, feathered edge.
+          const steps=16;
+          for(let k=0;k<steps;k++){
+            const f=(k+.5)/steps, edge=half*(1-f*.72);
+            const weight=(6*f*(1-f))/steps;
+            ctx.globalAlpha=levels[i]*(cut?1-Math.pow(.04,weight):1.25*weight);
             ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(length,-edge);ctx.lineTo(length,edge);ctx.closePath();ctx.fill();
           }
           ctx.restore();
