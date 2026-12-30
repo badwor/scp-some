@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void refresh(){prefetchHomeOnline();}
         @JavascriptInterface public void open(String url,String cardId){
             if(url==null||!official(Uri.parse(url)))return;
-            runOnUiThread(()->terminal.evaluateJavascript("window.__homeCardOpen('"+cardId.replace("'","")+"')",v->area.postDelayed(()->openReader(url,false),520)));
+            runOnUiThread(()->terminal.evaluateJavascript("window.__homeCardOpen('"+cardId.replace("'","")+"')",v->area.postDelayed(()->openReader(url,false),180)));
         }
     }
     void prefetchHomeOnline(){
@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
         status=new TextView(this);status.setTextColor(0xffe3f1ea);status.setBackgroundColor(0xf0173127);status.setPadding(dp(12),dp(8),dp(12),dp(8));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         FrameLayout.LayoutParams hint=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);hint.setMargins(dp(14),0,dp(14),dp(77));root.addView(status,hint);
         bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);root.addView(bar,new FrameLayout.LayoutParams(-1,dp(2),Gravity.BOTTOM));
-        curtain=new View(this);curtain.setClickable(true);curtain.setBackgroundColor(0xff081310);curtain.setElevation(dp(7));curtain.setVisibility(View.GONE);root.addView(curtain,new FrameLayout.LayoutParams(-1,-1));
+        curtain=new View(this);curtain.setClickable(true);curtain.setOnClickListener(v->stopMotion());curtain.setBackgroundColor(0xff081310);curtain.setElevation(dp(7));curtain.setVisibility(View.GONE);root.addView(curtain,new FrameLayout.LayoutParams(-1,-1));
         lock=new ArchiveMotion(this);lock.setElevation(dp(8));lock.setOnClickListener(v->stopMotion());root.addView(lock,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);message("");show(terminal);setupTerminal();setupCatalog();setupReader();setupArticle();terminal.loadUrl(HOME);
     }

@@ -23,7 +23,7 @@ final class ArchiveMotion extends LinearLayout {
     boolean open, finishing;
     ValueAnimator anim;
     ArchiveMotion(Context c){
-        super(c);setGravity(android.view.Gravity.CENTER);setBackgroundColor(0xff081310);setClickable(true);setVisibility(GONE);
+        super(c);setGravity(android.view.Gravity.CENTER);setBackgroundColor(0xff081310);setClickable(true);setFocusable(true);setFocusableInTouchMode(true);setVisibility(GONE);
         box=new LinearLayout(c);box.setGravity(android.view.Gravity.CENTER);box.setOrientation(VERTICAL);box.setPadding(dp(28),0,dp(28),0);
         addView(box,new LayoutParams(Math.min(dp(350),getResources().getDisplayMetrics().widthPixels),-2));
         LinearLayout title=new LinearLayout(c);title.setGravity(android.view.Gravity.CENTER);
@@ -36,19 +36,20 @@ final class ArchiveMotion extends LinearLayout {
             canvas.drawCircle(16,21,1.2f,p);canvas.restore();
         }};
         LayoutParams iconParams=new LayoutParams(dp(28),dp(28));iconParams.leftMargin=dp(8);title.addView(icon,iconParams);box.addView(title);
-        LinearLayout row=new LinearLayout(c);row.setGravity(android.view.Gravity.CENTER_VERTICAL);LayoutParams line=new LayoutParams(-1,-2);line.topMargin=dp(20);box.addView(row,line);
+        LinearLayout row=new LinearLayout(c);row.setGravity(android.view.Gravity.CENTER);LayoutParams line=new LayoutParams(-2,-2);line.topMargin=dp(20);box.addView(row,line);
         TextView label=new TextView(c);label.setText("权限调取…");label.setTextColor(0xffb7d1c5);label.setTextSize(13);row.addView(label);
         progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);progress.setProgressTintList(ColorStateList.valueOf(INK));progress.setMax(100);
-        LayoutParams track=new LayoutParams(0,dp(4),1);track.leftMargin=dp(12);row.addView(progress,track);
-        setContentDescription("权限调取中，点击跳过动画");
+        LayoutParams track=new LayoutParams(dp(118),dp(3));track.leftMargin=dp(10);row.addView(progress,track);
+        setContentDescription("权限调取中，点击跳过动画");setOnClickListener(v->cancel());
     }
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     void blur(float radius){if(Build.VERSION.SDK_INT>=31)box.setRenderEffect(radius>.5f?RenderEffect.createBlurEffect(radius,radius,Shader.TileMode.CLAMP):null);}
-    void tint(int color){ink=color;word.setTextColor(color);icon.invalidate();}
+    void glow(float radius,int color){word.setShadowLayer(radius,0,0,color);}
+    void tint(int color){ink=color;word.setTextColor(color);if(color==Color.WHITE)glow(dp(5),0xffffffff);else glow(0,0);icon.invalidate();}
     void applyTheme(int bg,int color,int edge,boolean alert){setBackgroundColor(bg);ink=color;word.setTextColor(color);progress.setProgressTintList(ColorStateList.valueOf(color));icon.invalidate();}
     void start(){
         cancel();began=SystemClock.uptimeMillis();open=false;word.setText("LOCK");tint(INK);setContentDescription("权限调取中，点击跳过动画");
-        setVisibility(VISIBLE);bringToFront();box.setScaleX(.78f);box.setScaleY(.78f);box.setAlpha(.24f);progress.setProgress(3);blur(dp(7));
+        setVisibility(VISIBLE);bringToFront();requestFocus();glow(0,0);box.setScaleX(.78f);box.setScaleY(.78f);box.setAlpha(.24f);progress.setProgress(3);blur(dp(7));
         anim=ValueAnimator.ofFloat(0,1);anim.setDuration(300);anim.setInterpolator(new DecelerateInterpolator());anim.addUpdateListener(a->{float f=(float)a.getAnimatedValue();box.setAlpha(.24f+.76f*f);box.setScaleX(.78f+.22f*f);box.setScaleY(.78f+.22f*f);blur(dp(7)*(1-f));});anim.start();
     }
     boolean active(){return getVisibility()==VISIBLE;}
@@ -64,11 +65,11 @@ final class ArchiveMotion extends LinearLayout {
             if(t!=epoch)return;
             if(anim!=null)anim.cancel();
             box.setAlpha(1);box.setScaleX(1);box.setScaleY(1);blur(0);progress.setProgress(100,false);
-            tint(Color.WHITE);
+            tint(Color.WHITE);glow(dp(10),0xffffffff);
             postDelayed(()->{
                 if(t!=epoch)return;
                 word.setText("LOCKED");open=true;icon.invalidate();setContentDescription("档案已就绪，点击跳过动画");
-                anim=ValueAnimator.ofFloat(0,1);anim.setDuration(125);anim.addUpdateListener(a->tint((int)colors.evaluate((float)a.getAnimatedValue(),Color.WHITE,INK)));anim.start();
+                anim=ValueAnimator.ofFloat(0,1);anim.setDuration(180);anim.addUpdateListener(a->{float f=(float)a.getAnimatedValue();tint((int)colors.evaluate(f,Color.WHITE,INK));glow(dp(10)*(1-f)+dp(3)*f,Color.argb((int)(255*(1-f)+120*f),158,242,198));});anim.start();
             },65);
             postDelayed(()->{
                 if(t!=epoch)return;
@@ -81,5 +82,5 @@ final class ArchiveMotion extends LinearLayout {
             },365);
         },duration);
     }
-    void cancel(){epoch++;finishing=false;if(anim!=null){anim.cancel();anim=null;}setVisibility(GONE);setAlpha(1);blur(0);}
+    void cancel(){epoch++;finishing=false;if(anim!=null){anim.cancel();anim=null;}setVisibility(GONE);setAlpha(1);blur(0);glow(0,0);}
 }
