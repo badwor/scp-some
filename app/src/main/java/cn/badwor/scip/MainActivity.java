@@ -96,28 +96,6 @@ public class MainActivity extends Activity {
         terminal.evaluateJavascript("window.__onlineHomeApply("+prefetchedFeatured.toString()+","+prefetchedExcerpt.toString()+")",null);
     }
 
-    /* bridge already patched */
-    final class HomeOnlineBridge {
-        @JavascriptInterface public void refresh(){prefetchHomeOnline();}
-    }
-    void prefetchHomeOnline(){
-        if(homeFetchRunning)return;
-        homeFetchRunning=true;
-        new Thread(()->{
-            try{
-                String[] pool={"scp-049","scp-173","scp-682","scp-3008","scp-cn-054"};
-                String random=pool[ThreadLocalRandom.current().nextInt(pool.length)];
-                prefetchedFeatured=OnlineSources.homeArticle("scp-173",false);
-                prefetchedExcerpt=OnlineSources.homeArticle(random,true);
-                runOnUiThread(this::applyPrefetchedHomeOnline);
-            }finally{homeFetchRunning=false;}
-        }).start();
-    }
-    void applyPrefetchedHomeOnline(){
-        if(!homePageReady||terminal==null||prefetchedFeatured==null||prefetchedExcerpt==null)return;
-        terminal.evaluateJavascript("window.__onlineHomeApply("+prefetchedFeatured.toString()+","+prefetchedExcerpt.toString()+")",null);
-    }
-
     void syncTheme(){
         if(terminal==null)return;
         terminal.evaluateJavascript("(()=>{try{const p=JSON.parse(localStorage.getItem('cn07-settings')||'{}');return JSON.stringify({theme:p.theme||'green',alert:document.body.classList.contains('alert')})}catch(e){return '{}'}})()",v->{
