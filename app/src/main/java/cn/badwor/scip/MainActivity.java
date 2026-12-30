@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     View curtain;
     ReaderMenu currentMenu;
     ArchiveMotion lock;
-    String lastUrl,extractor,template,typing,articleUrl;
+    String lastUrl,extractor,template,typing,articleUrl,anomalyScript;
     volatile ArticlePage local;
     ValueCallback<Uri[]> pending;
     byte[] png;
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         terminalMode=getPreferences(MODE_PRIVATE).getBoolean("terminal_reader",false);
-        extractor=TerminalArticle.asset(this,"reader-mode.js");template=TerminalArticle.asset(this,"reader-page.html");typing=TerminalArticle.asset(this,"article-motion.js");
+        extractor=TerminalArticle.asset(this,"reader-mode.js");anomalyScript=TerminalArticle.asset(this,"anomaly-events.js");template=TerminalArticle.asset(this,"reader-page.html").replace("default-src 'none'; img-src https:","default-src 'none'; script-src 'unsafe-inline'; img-src https:").replace("</body>","<script>"+anomalyScript+"</script></body>");typing=TerminalArticle.asset(this,"article-motion.js");
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xff081310);
         if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets p=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});}
@@ -164,6 +164,7 @@ void setupTerminal(){
         @Override public void onPageFinished(WebView w,String url){if(isCatalog(url)&&w==catalog&&catalog.getVisibility()==View.VISIBLE)syncTheme();}
     });}
     void follow(String url){session++;startMotion(url);reader.loadUrl(url);}
+    void injectAnomalies(WebView w){if(anomalyScript!=null)w.evaluateJavascript("if(!window.__scipAnomalyTest){"+anomalyScript+"}",null);}
     void setupReader(){
         reader.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){Uri u=r.getUrl();if(!r.isForMainFrame())return !"https".equals(u.getScheme());if(official(u)){if(r.hasGesture()&&u.getFragment()==null){session++;startMotion(u.toString());}return false;}if(r.hasGesture())external(u);return true;}
@@ -173,6 +174,7 @@ void setupTerminal(){
                 ready=false;failed=false;lastUrl=url;cancelArticle();show(reader);message("");bar.setVisibility(looking?View.GONE:View.VISIBLE);
             }
             @Override public void onPageFinished(WebView w,String url){
+                if(official(Uri.parse(url)))injectAnomalies(w);
                 if(!url.equals(lastUrl)||!url.equals(w.getUrl())||!official(Uri.parse(url))||reader.getVisibility()!=View.VISIBLE||failed)return;
                 if(resetHistory){w.clearHistory();resetHistory=false;}
                 ready=true;bar.setVisibility(View.GONE);syncTheme();if(terminalMode&&!extracting)extract(false);else if(!extracting)finishMotion();

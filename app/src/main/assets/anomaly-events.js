@@ -1,5 +1,6 @@
 ;(() => {
   'use strict';
+  if(window.__scipAnomalyTest)return;
   const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;
   if(!main)return;
   const effects=[
@@ -145,7 +146,6 @@
       }
     }catch(_){finish(false);}
   }
-  trigger.onclick=()=>{const effect=effects.find(row=>row[0]===select.value);if(effect)play(effect);};
   function scheduleRandom(){
     clearTimeout(scheduleRandom.timer);
     scheduleRandom.timer=setTimeout(()=>{
