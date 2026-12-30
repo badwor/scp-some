@@ -66,9 +66,7 @@ java.write_text(j,encoding='utf-8')
 subprocess.run(['node','--check',str(p)],check=True)
 subprocess.run(['python3','scripts/check-anomaly-browser.py'],check=True)
 
-g = Path('app/build.gradle')
-gs = g.read_text(encoding='utf-8')
-gs = re.sub(r"\n        File readingOut=.*?\n        readingOut\.setText\(reading,'UTF-8'\)", "", gs, count=1, flags=re.S)
-gs=gs.replace('versionCode 149\n','versionCode 150\n').replace("versionName '0.9.59'","versionName '0.9.60'")
-assert 'versionCode 150\n' in gs and "versionName '0.9.60'" in gs and 'File readingOut=' not in gs
+g=Path('app/build.gradle');gs=g.read_text(encoding='utf-8')
+gs=gs.replace('versionCode 150\n','versionCode 151\n').replace("versionName '0.9.60'","versionName '0.9.61'")
+assert 'versionCode 151\n' in gs and "versionName '0.9.61'" in gs
 g.write_text(gs,encoding='utf-8')
