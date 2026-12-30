@@ -27,6 +27,6 @@ edit('''          // Nested widths soften the cone edges without painting over t
 p.write_text(s,encoding='utf-8')
 
 g=Path('app/build.gradle')
-s=g.read_text(encoding='utf-8').replace('versionCode 139','versionCode 140').replace("versionName '0.9.49'","versionName '0.9.50'")
-assert 'versionCode 140' in s and "versionName '0.9.50'" in s
+s=g.read_text(encoding='utf-8').replace('versionCode 140','versionCode 141').replace("versionName '0.9.50'","versionName '0.9.51'")
+assert 'versionCode 141' in s and "versionName '0.9.51'" in s
 g.write_text(s,encoding='utf-8')
