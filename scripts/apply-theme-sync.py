@@ -1,24 +1,8 @@
 from pathlib import Path
-root=Path('.')
-main=root/'app/src/main/java/cn/badwor/scip/MainActivity.java'
-s=main.read_text()
-sig='    boolean terminalNavigation(WebView w,WebResourceRequest r){'
-positions=[]; start=0
-while True:
-    i=s.find(sig,start)
-    if i<0: break
-    positions.append(i); start=i+len(sig)
-for i in reversed(positions[1:]):
-    depth=0; end=None
-    for j in range(s.find('{',i),len(s)):
-        if s[j]=='{': depth+=1
-        elif s[j]=='}':
-            depth-=1
-            if depth==0:
-                end=j+1
-                while end<len(s) and s[end] in ' \t\r\n': end+=1
-                break
-    if end is None: raise SystemExit('Unbalanced terminalNavigation method')
-    s=s[:i]+s[end:]
-main.write_text(s)
-g=root/'app/build.gradle'; t=g.read_text().replace('versionCode 130','versionCode 131').replace("versionName '0.9.40'","versionName '0.9.41'"); g.write_text(t)
+
+g=Path('app/build.gradle')
+s=g.read_text(encoding='utf-8')
+for previous in (130,131):
+    s=s.replace(f'versionCode {previous}', 'versionCode 132').replace(f"versionName '0.9.{previous-90}'", "versionName '0.9.42'")
+assert 'versionCode 132' in s and "versionName '0.9.42'" in s
+g.write_text(s,encoding='utf-8')
