@@ -29,6 +29,8 @@ public class MainActivity extends Activity {
     ArchiveMotion lock;
     String lastUrl,extractor,template,typing,articleUrl,anomalyScript,backupJson;
     ReaderLibrary library;
+    volatile JSONObject prefetchedFeatured,prefetchedExcerpt;
+    volatile boolean homeFetchRunning,homePageReady;
     volatile ArticlePage local;
     ValueCallback<Uri[]> pending;
     byte[] png;
@@ -74,15 +76,24 @@ public class MainActivity extends Activity {
     }
 
     final class HomeOnlineBridge {
-        @JavascriptInterface public void refresh(){
-            new Thread(()->{
+        @JavascriptInterface public void refresh(){prefetchHomeOnline();}
+    }
+    void prefetchHomeOnline(){
+        if(homeFetchRunning)return;
+        homeFetchRunning=true;
+        new Thread(()->{
+            try{
                 String[] pool={"scp-049","scp-173","scp-682","scp-3008","scp-cn-054"};
                 String random=pool[ThreadLocalRandom.current().nextInt(pool.length)];
-                JSONObject featured=OnlineSources.homeArticle("scp-173",false);
-                JSONObject excerpt=OnlineSources.homeArticle(random,true);
-                runOnUiThread(()->{if(terminal==null)return;terminal.evaluateJavascript("window.__onlineHomeApply("+featured.toString()+","+excerpt.toString()+")",null);});
-            }).start();
-        }
+                prefetchedFeatured=OnlineSources.homeArticle("scp-173",false);
+                prefetchedExcerpt=OnlineSources.homeArticle(random,true);
+                runOnUiThread(this::applyPrefetchedHomeOnline);
+            }finally{homeFetchRunning=false;}
+        }).start();
+    }
+    void applyPrefetchedHomeOnline(){
+        if(!homePageReady||terminal==null||prefetchedFeatured==null||prefetchedExcerpt==null)return;
+        terminal.evaluateJavascript("window.__onlineHomeApply("+prefetchedFeatured.toString()+","+prefetchedExcerpt.toString()+")",null);
     }
 
     void syncTheme(){
@@ -115,7 +126,8 @@ public class MainActivity extends Activity {
         if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets p=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});}
         area=new FrameLayout(this);root.addView(area,new FrameLayout.LayoutParams(-1,-1));
-        terminal=make(true);terminal.addJavascriptInterface(new HomeOnlineBridge(),"ScipOnline");reader=make(true);article=make(true);article.getSettings().setDomStorageEnabled(false);catalog=make(true);
+        terminal=make(true);terminal.addJavascriptInterface(new HomeOnlineBridge(),"ScipOnline");reader=make(true);
+        prefetchHomeOnline();article=make(true);article.getSettings().setDomStorageEnabled(false);catalog=make(true);
         reader.getSettings().setBuiltInZoomControls(true);reader.getSettings().setDisplayZoomControls(false);reader.getSettings().setUseWideViewPort(true);reader.getSettings().setLoadWithOverviewMode(true);
         for(WebView view:new WebView[]{terminal,reader,article,catalog})area.addView(view,new FrameLayout.LayoutParams(-1,-1));
         controls=new Button(this);controls.setText("≡");controls.setTypeface(Typeface.MONOSPACE);controls.setTextSize(25);controls.setTextColor(ReaderMenu.INK);controls.setPadding(0,0,0,0);controls.setContentDescription("阅读操作");
@@ -187,7 +199,9 @@ void setupTerminal(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return terminalNavigation(w,r);}
             @Override public void onPageFinished(WebView w,String url){
                 if(!HOME.equals(url))return;
-                terminal.evaluateJavascript("if(typeof window.__onlineHomeRefresh==='function')window.__onlineHomeRefresh()",null);
+                homePageReady=true;
+                applyPrefetchedHomeOnline();
+                if(prefetchedFeatured==null)prefetchHomeOnline();
                 if(nativeLaunchApplied)return;nativeLaunchApplied=true;
                 String nt=getIntent().getStringExtra("native_theme"),route=getIntent().getStringExtra("native_route");boolean alarm=getIntent().getBooleanExtra("native_alert",false);
                 if(nt==null&&route==null)return;if(!"blue".equals(nt)&&!"gold".equals(nt)&&!"gray".equals(nt))nt="green";if(route==null)route="home";
