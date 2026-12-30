@@ -83,7 +83,13 @@ public class MainActivity extends Activity {
         if(lock!=null)lock.applyTheme(bg,ink,edge,alert); ReaderMenu.applyTheme(bg,ink,edge,panel,alert);
         String js="(()=>{const r=document.documentElement,b=document.body;if(!b)return;const a="+alert+",t='"+theme.replace("'","")+"';r.style.setProperty('--scip-bg',a?'#000':t==='blue'?'#09131f':t==='gold'?'#18140e':t==='gray'?'#101115':'#081310');r.style.setProperty('--scip-ink',a?'#ff998a':t==='blue'?'#96d5ff':t==='gold'?'#ffd28b':t==='gray'?'#e9e9ed':'#9ef2c6');r.style.setProperty('--scip-edge',a?'#66332f':t==='blue'?'#304f69':t==='gold'?'#655334':t==='gray'?'#474952':'#34574a');b.classList.add('scip-themed');b.classList.toggle('scip-alert',a)})()";
         for(WebView w:new WebView[]{article,catalog})if(w.getVisibility()==View.VISIBLE)w.evaluateJavascript(js,null);
-        if(reader.getVisibility()==View.VISIBLE)reader.evaluateJavascript("(()=>{let s=document.getElementById('scip-theme');if(!s){s=document.createElement('style');s.id='scip-theme';document.head.appendChild(s)}s.textContent='body{background:"+(alert?"#000":ThemeState.css(theme,"bg"))+" !important;color:"+(alert?"#e1d7d5":ThemeState.css(theme,"ink"))+" !important}body:after{content:"";display:"+(alert?"block":"none")+";position:fixed;inset:0;pointer-events:none;z-index:2147483647;background:radial-gradient(ellipse at center,transparent 28%,#0005 100%)}';})()",null);
+        if(reader.getVisibility()==View.VISIBLE){
+            String bgCss=alert?"#000":ThemeState.css(theme,"bg");
+            String inkCss=alert?"#e1d7d5":ThemeState.css(theme,"ink");
+            String shade=alert?"block":"none";
+            String jsReader="(()=>{let s=document.getElementById('scip-theme');if(!s){s=document.createElement('style');s.id='scip-theme';document.head.appendChild(s)}s.textContent=`body{background:"+bgCss+" !important;color:"+inkCss+" !important}body:after{content:'';display:"+shade+";position:fixed;inset:0;pointer-events:none;z-index:2147483647;background:radial-gradient(ellipse at center,transparent 28%,#0005 100%)}`;})()";
+            reader.evaluateJavascript(jsReader,null);
+        }
     }
 
     @Override public void onCreate(Bundle state){
