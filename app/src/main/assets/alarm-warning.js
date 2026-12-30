@@ -22,12 +22,13 @@
   `;
   document.head.append(style);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const lampRows=[.17,.5,.83];
   let running=false,liveLayer=null;
   function setLiveLights(on){
     if(!on){liveLayer?.remove();liveLayer=null;return;}
     if(liveLayer?.isConnected)return;
     liveLayer=document.createElement('div');liveLayer.className='alarm-live-lights';liveLayer.setAttribute('aria-hidden','true');
-    [.17,.335,.5,.665,.83].slice(1,4).forEach((y,row)=>['left','right'].forEach(side=>{
+    lampRows.forEach((y,row)=>['left','right'].forEach(side=>{
       const lamp=document.createElement('i');lamp.className='alarm-live-light';lamp.dataset.side=side;lamp.style.setProperty('--lamp-y',(y*100)+'%');lamp.style.setProperty('--lamp-delay',((row+(side==='right'?.5:0))*.17)+'s');liveLayer.append(lamp);
     }));
     document.body.append(liveLayer);
@@ -58,12 +59,12 @@
         if(shade.width!==w||shade.height!==h){shade.width=w;shade.height=h;}
         ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.clearRect(0,0,w,h);ctx.fillStyle=`rgba(0,0,0,${.64*ease(t,0,510)})`;ctx.fillRect(0,0,w,h);
         const strength=ease(t,1320,1540);
-        if(strength){[.17,.335,.5,.665,.83].slice(1,4).forEach((y,row)=>['left','right'].forEach(side=>{
+        if(strength)lampRows.forEach((y,row)=>['left','right'].forEach(side=>{
           const sx=side==='left'?w*.035:w*.965,sy=h*y,cx=w*.5,cy=sy+(row-1)*h*.07;
           ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.atan2(sy-cy,sx-cx));ctx.scale(w*.47,Math.min(w*.23,h*.16));
           const hole=ctx.createRadialGradient(0,0,0,0,0,1);hole.addColorStop(0,'rgba(0,0,0,1)');hole.addColorStop(.42,'rgba(0,0,0,.93)');hole.addColorStop(1,'rgba(0,0,0,0)');
           ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=strength;ctx.fillStyle=hole;ctx.fillRect(-1,-1,2,2);ctx.restore();
-        }));}
+        }));
       }
       const clarity=ease(t,470,1210);core.style.opacity=String(clarity);core.style.filter=`blur(${16*(1-clarity)}px)`;layer.style.opacity=String(1-ease(t,2760,3650));frame=requestAnimationFrame(paint);
     }
