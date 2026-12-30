@@ -6,6 +6,7 @@ on:
     paths:
       - 'scripts/apply-theme-sync.py'
       - 'scripts/apply-reader-enhancements.py'
+      - 'scripts/apply-home-online.py'
 permissions:
   contents: write
 jobs:
@@ -15,14 +16,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Apply theme synchronization patch
+      - name: Apply source synchronization patches
         run: |
           python3 scripts/apply-theme-sync.py
           python3 scripts/apply-reader-enhancements.py
+          python3 scripts/apply-home-online.py
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add app
-          if ! git diff --cached --quiet; then git commit -m "Sync theme and alert state across internal pages"; git push; fi
+          git add app index.html
+          if ! git diff --cached --quiet; then git commit -m "Sync theme, reader, and homepage online content"; git push; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
