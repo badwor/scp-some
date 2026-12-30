@@ -1,10 +1,11 @@
 name: Apply theme sync patch
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
   patch:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +44,7 @@ jobs:
           rm=root/'app/src/main/java/cn/badwor/scip/ReaderMenu.java'; r=rm.read_text().replace('    static final int INK=0xff9ef2c6, EDGE=0xff34574a, BG=0xff10231d;', '    static int INK=0xff9ef2c6, EDGE=0xff34574a, BG=0xff10231d;\n    static void applyTheme(int bg,int ink,int edge,int panel,boolean alert){INK=ink;EDGE=edge;BG=panel;}'); rm.write_text(r)
           css='''<style id="scip-theme-style">body.scip-themed{background:var(--scip-bg)!important;color:var(--scip-ink)!important}body.scip-themed a,body.scip-themed h1,body.scip-themed h2,body.scip-themed h3,body.scip-themed .index,body.scip-themed .code,body.scip-themed .arrow{color:var(--scip-ink)!important}body.scip-themed button,body.scip-themed input,body.scip-themed select{background:color-mix(in srgb,var(--scip-bg),white 8%)!important;border-color:var(--scip-edge)!important;color:var(--scip-ink)!important}body.scip-alert:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;background:radial-gradient(ellipse at center,transparent 28%,#0008 100%)}body.scip-alert{background:#000!important;color:#e1d7d5!important}</style>'''
           for f in ['app/src/main/assets/reader-page.html','app/src/main/assets/catalog.html']:
-            p=root/f; h=p.read_text().replace('</head>',css+'</head>'); p.write_text(h)
+            p=root/f; p.write_text(p.read_text().replace('</head>',css+'</head>'))
           grad=root/'app/build.gradle'; grad.write_text(grad.read_text().replace('versionCode 113','versionCode 114').replace("versionName '0.9.23'","versionName '0.9.24'"))
           PY
       - name: Commit patched sources
