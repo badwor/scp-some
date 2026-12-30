@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const code=fs.readFileSync('app/src/main/assets/anomaly-events.js','utf8');
+const make=()=>({style:{},append(){},setAttribute(){},remove(){},animate(){return {cancel(){}};}});
+const button=make(), select={add(){},value:'scramble'}, main=make(), home={append(){}}, desk={};
+const classes=new Set(['motion']);
+const timers=new Map();let next=0, now=0;
+const document={hidden:false,head:make(),body:{...make(),classList:classes},getElementById:id=>({home,desk}[id]),querySelector:q=>q==='main'?main:null,createElement:()=>({...make(),querySelector:q=>q==='select'?select:q==='button'?button:make()}),addEventListener(){}};
+classes.contains=classes.has.bind(classes);classes.remove=classes.delete.bind(classes);
+const text={nodeValue:'异常效果测试',parentElement:{closest:selector=>selector.includes('#anomaly-lab')?{}:null}};
+const offscreen={nodeValue:'不可见标题',parentElement:text.parentElement};
+document.createTreeWalker=()=>{let i=0;return {nextNode:()=>[text,offscreen][i++]};};
+document.createRange=()=>{let node;return {selectNodeContents(n){node=n;},getBoundingClientRect(){return {width:100,height:20,top:node===text?500:-100,bottom:node===text?520:-80,left:20,right:120};}};};
+const logs=[];
+const context={document,Option:function(){},NodeFilter:{SHOW_TEXT:4},innerHeight:800,innerWidth:420,MutationObserver:class{observe(){}},matchMedia:()=>({matches:false}),performance:{now:()=>now},setTimeout:(fn,ms)=>{timers.set(++next,{fn,time:now+ms});return next;},clearTimeout:id=>timers.delete(id),clearInterval(){},record:x=>logs.push(x)};
+function advance(to){for(;;){const item=[...timers].sort((a,b)=>a[1].time-b[1].time)[0];if(!item||item[1].time>to)break;timers.delete(item[0]);now=item[1].time;item[1].fn();}now=to;}
+vm.runInNewContext(code,context);
+button.onclick();advance(150);assert.notEqual(text.nodeValue,'异常效果测试');assert.equal(offscreen.nodeValue,'不可见标题');assert.equal(logs.length,0);
+advance(900);assert.ok(text.nodeValue.startsWith('异常效'));assert.notEqual(text.nodeValue,'异常效果测试');
+advance(1600);assert.equal(text.nodeValue,'异常效果测试');assert.equal(button.disabled,false);assert.deepEqual(logs,['异常效果测试 / 乱码重组']);
+console.log('Anomaly effect: visible test-panel text garbles, rebuilds, and restores before the notice');
