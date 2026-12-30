@@ -23,6 +23,7 @@ jobs:
           python3 scripts/apply-home-online.py
           python3 scripts/apply-native-reader.py
           python3 scripts/apply-card-interruptions.py
+          python3 scripts/apply-motion-polish.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -49,7 +50,10 @@ jobs:
           with zipfile.ZipFile('app/build/outputs/apk/release/app-release-unsigned.apk') as apk:
               catalog=apk.read('assets/catalog.html').decode()
               terminal=apk.read('assets/index.html').decode()
+              article=apk.read('assets/reader-page.html').decode()
               assert '__catalogCardReturn' in catalog and '__homeCardLaunch' in terminal
+              assert 'catalog-row-fly-in' in catalog and "settings?'SETTINGS'" in terminal
+              assert all('overscroll-behavior:none' in page for page in (catalog,terminal,article))
               data=json.loads(re.search(r'<script id="bundled-catalog" type="application/json">(.*?)</script>',catalog,re.S)[1])
               for volume,slug in [('scp-series','scp-049'),('scp-series-2','scp-1000'),('scp-series-cn','scp-cn-002')]:
                   assert any(row['slug']==slug for row in data[volume]['rows'])
@@ -80,7 +84,7 @@ jobs:
           actual=$(printf '%s\n' "$verified" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print tolower($NF) }')
           [[ "$actual" == "$expected" ]] || { echo '::error::Signing certificate does not match SCIP_CERT_SHA256'; exit 1; }
           badging=$("$tools/aapt" dump badging "$tmp/signed.apk")
-          grep -q "^package: name='cn.badwor.scip.release' " <<< "$badging" || { echo '::error::Unexpected application ID'; exit 1; }
+          grep -q "^package: name='cn.badwor.scip.release' versionCode='166' versionName='0.9.76'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
           mkdir -p dist
           cp "$tmp/signed.apk" dist/SCiP-Terminal-signed.apk
       - uses: actions/upload-artifact@v4
