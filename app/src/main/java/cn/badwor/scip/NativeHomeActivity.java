@@ -63,6 +63,7 @@ public final class NativeHomeActivity extends Activity {
     private Button terminalButton(String s,boolean filled){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(15);b.setTextColor(filled?bg():ink());b.setMinHeight(dp(48));b.setPadding(dp(12),dp(8),dp(12),dp(8));b.setBackground(shape(filled?ink():panel(),edge(),4));return b;}
     private void clear(){content.removeAllViews();}
     private void showBoot(){
+        root.setVisibility(View.VISIBLE);
         overlay=new FrameLayout(this);overlay.setBackgroundColor(bg());overlay.setClickable(true);root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(30),0,dp(30),0);FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);overlay.addView(box,bp);
         LinearLayout labels=new LinearLayout(this);TextView sys=text("CN-07 / SYSTEM",12,muted()),pct=text("0%",12,muted());sys.setTypeface(Typeface.MONOSPACE);pct.setTypeface(Typeface.MONOSPACE);labels.addView(sys,new LinearLayout.LayoutParams(0,-2,1));labels.addView(pct);box.addView(labels);
