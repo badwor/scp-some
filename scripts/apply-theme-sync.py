@@ -11,7 +11,7 @@ def replace(old, new):
     assert s.count(old) == 1, old
     s = s.replace(old, new, 1)
 
-replace("  const home=document.getElementById('home'), desk=document.getElementById('desk'), main=document.querySelector('main');\n  if(!home||!desk||!main||document.getElementById('anomaly-lab'))return;", "  const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;\n  if(!main)return;")
+replace("  const home=document.getElementById('home'), desk=document.getElementById('desk'), main=document.querySelector('main');\n  if(!home||!desk||!main||document.getElementById('anomaly-lab'))return;", "  if(window.__scipAnomalyTest)return;\n  const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;\n  if(!main)return;")
 s = re.sub(r"  const lab=.*?  document\.head\.append\(style\);\n", """  const style=document.createElement('style');
   style.textContent=`
     .anomaly-fx{position:fixed;inset:0;z-index:2147483640;pointer-events:none;overflow:hidden}
@@ -45,29 +45,27 @@ needle = "  document.addEventListener('visibilitychange',()=>{if(document.hidden
 if insert not in s:
     assert needle in s
     s=s.replace(needle,insert+needle,1)
-replace("})();\n", "  window.__scipAnomalyTest={play,effects,stop:()=>clearTimeout(scheduleRandom.timer)};\n})();\n")
+replace("})();\n", "  window.__scipAnomalyTest={play,effects};\n})();\n")
 p.write_text(s, encoding='utf-8')
-subprocess.run(['node', '--check', str(p)], check=True)
-subprocess.run(['python3', 'scripts/check-anomaly-browser.py'], check=True)
+
+java = Path('app/src/main/java/cn/badwor/scip/MainActivity.java')
+j = java.read_text(encoding='utf-8')
+def jreplace(old,new):
+    global j
+    if new in j: return
+    assert j.count(old)==1,old
+    j=j.replace(old,new,1)
+jreplace('String lastUrl,extractor,template,typing,articleUrl;', 'String lastUrl,extractor,template,typing,articleUrl,anomalyScript;')
+jreplace('extractor=TerminalArticle.asset(this,"reader-mode.js");template=TerminalArticle.asset(this,"reader-page.html");typing=TerminalArticle.asset(this,"article-motion.js");', 'extractor=TerminalArticle.asset(this,"reader-mode.js");anomalyScript=TerminalArticle.asset(this,"anomaly-events.js");template=TerminalArticle.asset(this,"reader-page.html").replace("default-src \'none\'; img-src https:","default-src \'none\'; script-src \'unsafe-inline\'; img-src https:").replace("</body>","<script>"+anomalyScript+"</script></body>");typing=TerminalArticle.asset(this,"article-motion.js");')
+jreplace('    void setupReader(){', '    void injectAnomalies(WebView w){if(anomalyScript!=null)w.evaluateJavascript("if(!window.__scipAnomalyTest){"+anomalyScript+"}",null);}\n    void setupReader(){')
+jreplace('            @Override public void onPageFinished(WebView w,String url){if(isCatalog(url)&&w==catalog&&catalog.getVisibility()==View.VISIBLE)syncTheme();}', '            @Override public void onPageFinished(WebView w,String url){if(isCatalog(url)){injectAnomalies(w);if(w==catalog&&catalog.getVisibility()==View.VISIBLE)syncTheme();}}')
+jreplace('            @Override public void onPageFinished(WebView w,String url){\n                if(!url.equals(lastUrl)', '            @Override public void onPageFinished(WebView w,String url){\n                if(official(Uri.parse(url)))injectAnomalies(w);\n                if(!url.equals(lastUrl)')
+java.write_text(j,encoding='utf-8')
+
+subprocess.run(['node','--check',str(p)],check=True)
+subprocess.run(['python3','scripts/check-anomaly-browser.py'],check=True)
 
 g = Path('app/build.gradle')
-gs = g.read_text(encoding='utf-8')
-gs = gs.replace('versionCode 148\n','versionCode 149\n').replace("versionName '0.9.58'","versionName '0.9.59'")
-if "def readerPage = file('src/main/assets/reader-page.html')" not in gs:
-    gs=gs.replace("def anomalyEvents = file('src/main/assets/anomaly-events.js')", "def anomalyEvents = file('src/main/assets/anomaly-events.js')\ndef readerPage = file('src/main/assets/reader-page.html')")
-    gs=gs.replace("    inputs.file anomalyEvents\n", "    inputs.file anomalyEvents\n    inputs.file readerPage\n")
-    old="""        File out=output.get().asFile
-        out.parentFile.mkdirs()
-        out.setText(html,'UTF-8')
-"""
-    new="""        File out=output.get().asFile
-        out.parentFile.mkdirs()
-        out.setText(html,'UTF-8')
-        File readingOut=new File(out.parentFile,'reader-page.html')
-        String reading=readerPage.getText('UTF-8')
-        reading=reading.replace('</body>','<script>'+anomalyEvents.getText('UTF-8')+'</script></body>')
-        readingOut.setText(reading,'UTF-8')
-"""
-    assert old in gs
-    gs=gs.replace(old,new,1)
-g.write_text(gs, encoding='utf-8')
+gs = g.read_text(encoding='utf-8').replace('versionCode 148\n','versionCode 149\n').replace("versionName '0.9.58'","versionName '0.9.59'")
+assert 'versionCode 149\n' in gs and "versionName '0.9.59'" in gs
+g.write_text(gs,encoding='utf-8')
