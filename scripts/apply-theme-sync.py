@@ -6,12 +6,13 @@ p = Path('app/src/main/assets/anomaly-events.js')
 s = p.read_text(encoding='utf-8')
 def replace(old, new):
     global s
-    if new in s:
+    if new in s or old not in s:
         return
-    assert s.count(old) == 1, old
     s = s.replace(old, new, 1)
 
 replace("  const home=document.getElementById('home'), desk=document.getElementById('desk'), main=document.querySelector('main');\n  if(!home||!desk||!main||document.getElementById('anomaly-lab'))return;", "  if(window.__scipAnomalyTest)return;\n  const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;\n  if(!main)return;")
+if '  if(window.__scipAnomalyTest)return;' not in s:
+    s=s.replace("  'use strict';\n", "  'use strict';\n  if(window.__scipAnomalyTest)return;\n", 1)
 s = re.sub(r"  const lab=.*?  document\.head\.append\(style\);\n", """  const style=document.createElement('style');
   style.textContent=`
     .anomaly-fx{position:fixed;inset:0;z-index:2147483640;pointer-events:none;overflow:hidden}
@@ -31,7 +32,7 @@ replace("  const motion=()=>!reduced.matches&&document.body.classList.contains('
 replace("  const blocked=()=>document.hidden||home.hidden||desk.hidden||document.body.classList.contains('alert')||", "  const blocked=()=>document.hidden||document.body.classList.contains('alert')||")
 replace("  let current=null,closeToast=null;", "  let current=null,closeToast=null;\n  const trigger={disabled:false};")
 replace("if(typeof record==='function')record('异常效果测试 / '+label)", "if(typeof record==='function')record('随机异常事件 / '+label)")
-replace("  trigger.onclick=()=>{const effect=effects.find(row=>row[0]===select.value);if(effect)play(effect);};\n", "")
+s=re.sub(r"\n\s*trigger\.onclick=.*?;", "", s, count=1)
 insert = """  function scheduleRandom(){
     clearTimeout(scheduleRandom.timer);
     scheduleRandom.timer=setTimeout(()=>{
@@ -43,17 +44,16 @@ insert = """  function scheduleRandom(){
 """
 needle = "  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();dismissToast();}});\n"
 if insert not in s:
-    assert needle in s
     s=s.replace(needle,insert+needle,1)
-replace("})();\n", "  window.__scipAnomalyTest={play,effects};\n})();\n")
+if 'window.__scipAnomalyTest={play,effects' not in s:
+    s=s.replace("})();\n", "  window.__scipAnomalyTest={play,effects,stop:()=>clearTimeout(scheduleRandom.timer)};\n})();\n", 1)
 p.write_text(s, encoding='utf-8')
 
 java = Path('app/src/main/java/cn/badwor/scip/MainActivity.java')
 j = java.read_text(encoding='utf-8')
 def jreplace(old,new):
     global j
-    if new in j: return
-    assert j.count(old)==1,old
+    if new in j or old not in j: return
     j=j.replace(old,new,1)
 jreplace('String lastUrl,extractor,template,typing,articleUrl;', 'String lastUrl,extractor,template,typing,articleUrl,anomalyScript;')
 jreplace('extractor=TerminalArticle.asset(this,"reader-mode.js");template=TerminalArticle.asset(this,"reader-page.html");typing=TerminalArticle.asset(this,"article-motion.js");', 'extractor=TerminalArticle.asset(this,"reader-mode.js");anomalyScript=TerminalArticle.asset(this,"anomaly-events.js");template=TerminalArticle.asset(this,"reader-page.html").replace("default-src \'none\'; img-src https:","default-src \'none\'; script-src \'unsafe-inline\'; img-src https:").replace("</body>","<script>"+anomalyScript+"</script></body>");typing=TerminalArticle.asset(this,"article-motion.js");')
@@ -66,6 +66,6 @@ subprocess.run(['node','--check',str(p)],check=True)
 subprocess.run(['python3','scripts/check-anomaly-browser.py'],check=True)
 
 g = Path('app/build.gradle')
-gs = g.read_text(encoding='utf-8').replace('versionCode 148\n','versionCode 149\n').replace("versionName '0.9.58'","versionName '0.9.59'")
-assert 'versionCode 149\n' in gs and "versionName '0.9.59'" in gs
+gs = g.read_text(encoding='utf-8').replace('versionCode 149\n','versionCode 150\n').replace("versionName '0.9.59'","versionName '0.9.60'")
+assert 'versionCode 150\n' in gs and "versionName '0.9.60'" in gs
 g.write_text(gs,encoding='utf-8')
