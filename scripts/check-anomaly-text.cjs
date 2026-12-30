@@ -1,22 +1,72 @@
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const vm=require('node:vm');
-const code=fs.readFileSync('app/src/main/assets/anomaly-events.js','utf8');
-const make=()=>({style:{},append(){},setAttribute(){},remove(){},animate(){return {cancel(){}};}});
-const button=make(), select={add(){},value:'scramble'}, main=make(), home={append(){}}, desk={};
-const classes=new Set(['motion']);
-const timers=new Map();let next=0, now=0;
-const document={hidden:false,head:make(),body:{...make(),classList:classes},getElementById:id=>({home,desk}[id]),querySelector:q=>q==='main'?main:null,createElement:()=>({...make(),querySelector:q=>q==='select'?select:q==='button'?button:make()}),addEventListener(){}};
-classes.contains=classes.has.bind(classes);classes.remove=classes.delete.bind(classes);
-const text={nodeValue:'异常效果测试',parentElement:{closest:selector=>selector.includes('#anomaly-lab')?{}:null}};
-const offscreen={nodeValue:'不可见标题',parentElement:text.parentElement};
-document.createTreeWalker=()=>{let i=0;return {nextNode:()=>[text,offscreen][i++]};};
-document.createRange=()=>{let node;return {selectNodeContents(n){node=n;},getBoundingClientRect(){return {width:100,height:20,top:node===text?500:-100,bottom:node===text?520:-80,left:20,right:120};}};};
-const logs=[];
-const context={document,Option:function(){},NodeFilter:{SHOW_TEXT:4},innerHeight:800,innerWidth:420,MutationObserver:class{observe(){}},matchMedia:()=>({matches:false}),performance:{now:()=>now},setTimeout:(fn,ms)=>{timers.set(++next,{fn,time:now+ms});return next;},clearTimeout:id=>timers.delete(id),clearInterval(){},record:x=>logs.push(x)};
-function advance(to){for(;;){const item=[...timers].sort((a,b)=>a[1].time-b[1].time)[0];if(!item||item[1].time>to)break;timers.delete(item[0]);now=item[1].time;item[1].fn();}now=to;}
-vm.runInNewContext(code,context);
-button.onclick();advance(150);assert.notEqual(text.nodeValue,'异常效果测试');assert.equal(offscreen.nodeValue,'不可见标题');assert.equal(logs.length,0);
-advance(900);assert.ok(text.nodeValue.startsWith('异常效'));assert.notEqual(text.nodeValue,'异常效果测试');
-advance(1600);assert.equal(text.nodeValue,'异常效果测试');assert.equal(button.disabled,false);assert.deepEqual(logs,['异常效果测试 / 乱码重组']);
-console.log('Anomaly effect: visible test-panel text garbles, rebuilds, and restores before the notice');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('app/src/main/assets/anomaly-events.js', 'utf8');
+const classList = {
+  values: new Set(['motion']),
+  contains(name) { return this.values.has(name); },
+  add(name) { this.values.add(name); },
+  remove(name) { this.values.delete(name); }
+};
+function element() {
+  return { style: {}, hidden: false, children: [],
+    append(...nodes) { this.children.push(...nodes); },
+    setAttribute() {}, remove() { this.removed = true; },
+    animate() { return { cancel() {} }; },
+    querySelector(selector) {
+      if (selector === 'select') return select;
+      if (selector === 'button') return button;
+      return element();
+    }
+  };
+}
+const button = element(), select = { add() {}, value: 'scramble' };
+const main = element(), home = element(), desk = element(), body = element();
+body.classList = classList;
+const original = '异常效果测试';
+const visible = { nodeValue: original, parentElement: { closest: s => s.includes('#anomaly-lab') ? {} : null } };
+const outside = { nodeValue: '屏幕外标题', parentElement: visible.parentElement };
+const timers = new Map(), logs = [];
+let now = 0, sequence = 0;
+const document = {
+  body, head: element(), hidden: false,
+  getElementById: id => ({home, desk}[id] || null),
+  querySelector: s => s === 'main' ? main : null,
+  createElement: element,
+  addEventListener() {},
+  createTreeWalker(root) { assert.equal(root, main); const nodes = [visible, outside]; return {nextNode: () => nodes.shift() || null}; },
+  createRange() { let node; return {
+    selectNodeContents(n) { node = n; },
+    getBoundingClientRect() { const top = node === visible ? 600 : 900; return {top, bottom: top + 22, left: 10, right: 100, width: 90, height: 22}; }
+  }; }
+};
+const context = {document, Option: function(){}, NodeFilter: {SHOW_TEXT: 4}, innerHeight: 800, innerWidth: 420,
+  MutationObserver: class { observe() {} }, matchMedia: () => ({matches: false}), performance: {now: () => now},
+  setTimeout(fn, delay) { timers.set(++sequence, {fn, at: now + delay}); return sequence; },
+  clearTimeout(id) { timers.delete(id); }, clearInterval() {}, record: value => logs.push(value)
+};
+function advance(to) {
+  for (;;) {
+    const next = [...timers].sort((a,b) => a[1].at-b[1].at)[0];
+    if (!next || next[1].at > to) break;
+    timers.delete(next[0]); now = next[1].at; next[1].fn();
+  }
+  now = to;
+}
+// Expose swallowed setup exceptions in this test only, so a fixture error cannot look like an effect failure.
+vm.runInNewContext(source.replace('}catch(_){finish(false);}', '}catch(error){finish(false);throw error;}'), context);
+button.onclick();
+assert.equal(button.disabled, true);
+advance(150);
+assert.notEqual(visible.nodeValue, original);
+assert.equal(outside.nodeValue, '屏幕外标题');
+assert.equal(logs.length, 0);
+advance(900);
+assert.ok(visible.nodeValue.startsWith('异常效'));
+assert.notEqual(visible.nodeValue, original);
+advance(1600);
+assert.equal(visible.nodeValue, original);
+assert.equal(button.disabled, false);
+assert.deepEqual(logs, ['异常效果测试 / 乱码重组']);
+assert.ok(body.children.some(node => node.className === 'anomaly-toast' && !node.removed));
+console.log('Visible text garbles and restores before the notification');
