@@ -45,6 +45,7 @@ final class ArchiveMotion extends LinearLayout {
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     void blur(float radius){if(Build.VERSION.SDK_INT>=31)box.setRenderEffect(radius>.5f?RenderEffect.createBlurEffect(radius,radius,Shader.TileMode.CLAMP):null);}
     void tint(int color){ink=color;word.setTextColor(color);icon.invalidate();}
+    void applyTheme(int bg,int color,int edge,boolean alert){setBackgroundColor(bg);ink=color;word.setTextColor(color);progress.setProgressTintList(ColorStateList.valueOf(color));icon.invalidate();}
     void start(){
         cancel();began=SystemClock.uptimeMillis();open=false;word.setText("LOCK");tint(INK);setContentDescription("权限调取中，点击跳过动画");
         setVisibility(VISIBLE);bringToFront();box.setScaleX(1.18f);box.setScaleY(1.18f);box.setAlpha(.24f);progress.setProgress(3);blur(dp(7));

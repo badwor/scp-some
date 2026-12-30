@@ -12,6 +12,7 @@ import android.widget.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONTokener;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String BASE="https://appassets.androidplatform.net/", HOME=BASE+"index.html", HOST="scp-wiki-cn.wikidot.com";
@@ -70,6 +71,21 @@ public class MainActivity extends Activity {
         });
     }
 
+    void syncTheme(){
+        if(terminal==null)return;
+        terminal.evaluateJavascript("(()=>{try{const p=JSON.parse(localStorage.getItem('cn07-settings')||'{}');return JSON.stringify({theme:p.theme||'green',alert:document.body.classList.contains('alert')})}catch(e){return '{}'}})()",v->{
+            try{Object raw=new JSONTokener(v).nextValue();JSONObject o=new JSONObject(raw instanceof String?(String)raw:"{}");applyTheme(o.optString("theme","green"),o.optBoolean("alert",false));}catch(Exception ignored){}
+        });
+    }
+    void applyTheme(String theme,boolean alert){
+        ThemeState.set(theme,alert); int bg=ThemeState.background(),ink=ThemeState.ink(),edge=ThemeState.edge(),panel=ThemeState.panel();
+        area.setBackgroundColor(bg); for(WebView w:new WebView[]{terminal,reader,article,catalog})w.setBackgroundColor(bg);
+        if(lock!=null)lock.applyTheme(bg,ink,edge,alert); ReaderMenu.applyTheme(bg,ink,edge,panel,alert);
+        String js="(()=>{const r=document.documentElement,b=document.body;if(!b)return;const a="+alert+",t='"+theme.replace("'","")+"';r.style.setProperty('--scip-bg',a?'#000':t==='blue'?'#09131f':t==='gold'?'#18140e':t==='gray'?'#101115':'#081310');r.style.setProperty('--scip-ink',a?'#ff998a':t==='blue'?'#96d5ff':t==='gold'?'#ffd28b':t==='gray'?'#e9e9ed':'#9ef2c6');r.style.setProperty('--scip-edge',a?'#66332f':t==='blue'?'#304f69':t==='gold'?'#655334':t==='gray'?'#474952':'#34574a');b.classList.add('scip-themed');b.classList.toggle('scip-alert',a)})()";
+        for(WebView w:new WebView[]{article,catalog})if(w.getVisibility()==View.VISIBLE)w.evaluateJavascript(js,null);
+        if(reader.getVisibility()==View.VISIBLE)reader.evaluateJavascript("(()=>{let s=document.getElementById('scip-theme');if(!s){s=document.createElement('style');s.id='scip-theme';document.head.appendChild(s)}s.textContent='body{background:"+(alert?"#000":ThemeState.css(theme,"bg"))+" !important;color:"+(alert?"#e1d7d5":ThemeState.css(theme,"ink"))+" !important}body:after{content:"";display:"+(alert?"block":"none")+";position:fixed;inset:0;pointer-events:none;z-index:2147483647;background:radial-gradient(ellipse at center,transparent 28%,#0005 100%)}';})()",null);
+    }
+
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         terminalMode=getPreferences(MODE_PRIVATE).getBoolean("terminal_reader",false);
@@ -92,6 +108,7 @@ public class MainActivity extends Activity {
         setContentView(root);message("");show(terminal);setupTerminal();setupCatalog();setupReader();setupArticle();terminal.loadUrl(HOME);
     }
     void menu(){
+        syncTheme();
         if(currentMenu!=null)currentMenu.window.dismiss();
         ReaderMenu menu=new ReaderMenu(this);currentMenu=menu;
         menu.window.setOnDismissListener(()->{if(currentMenu==menu)currentMenu=null;});
@@ -142,7 +159,7 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView w,String url){
                 if(!url.equals(lastUrl)||!url.equals(w.getUrl())||!official(Uri.parse(url))||reader.getVisibility()!=View.VISIBLE||failed)return;
                 if(resetHistory){w.clearHistory();resetHistory=false;}
-                ready=true;bar.setVisibility(View.GONE);if(terminalMode&&!extracting)extract(false);else if(!extracting)finishMotion();
+                ready=true;bar.setVisibility(View.GONE);syncTheme();if(terminalMode&&!extracting)extract(false);else if(!extracting)finishMotion();
             }
             @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&r.getUrl().toString().equals(lastUrl))fail(e.getDescription().toString());}
             @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&r.getUrl().toString().equals(lastUrl))fail("HTTP "+e.getStatusCode());}
@@ -196,7 +213,7 @@ public class MainActivity extends Activity {
     void cancelArticle(){request++;extracting=false;articleUrl=null;local=null;article.stopLoading();article.setVisibility(View.GONE);}
     void articleFailure(String text){cancelArticle();stopMotion();show(reader);message(text);}
     void fail(String text){failed=true;ready=false;cancelArticle();stopMotion();bar.setVisibility(View.GONE);if(reader.getVisibility()==View.VISIBLE)message("中文分部加载失败："+text+"。可重试或打开浏览器。");}
-    void openReader(String url,boolean catalogSource){lastUrl=url;fromCatalog=catalogSource;resetHistory=true;ready=false;failed=false;session++;startMotion(url);cancelArticle();show(reader);message("");reader.loadUrl(url);}
+    void openReader(String url,boolean catalogSource){syncTheme();lastUrl=url;fromCatalog=catalogSource;resetHistory=true;ready=false;failed=false;session++;startMotion(url);cancelArticle();show(reader);message("");reader.loadUrl(url);}
     void closeReader(){session++;ready=false;lastUrl=null;cancelArticle();stopMotion();show(terminal);reader.stopLoading();message("");terminal.requestFocus();}
     void readerBack(){stopMotion();if(catalog.getVisibility()==View.VISIBLE){closeReader();return;}if(!resetHistory&&reader.canGoBack()){session++;cancelArticle();show(reader);reader.goBack();}else if(fromCatalog){session++;ready=false;lastUrl=null;cancelArticle();show(catalog);reader.stopLoading();message("");}else closeReader();}
     @Override public void onBackPressed(){
@@ -212,6 +229,8 @@ public class MainActivity extends Activity {
             catch(Exception e){png=null;notice("导出失败");}
         });
     }
+    @Override protected void onResume(){super.onResume();syncTheme();}
+
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);Uri u=result==RESULT_OK&&data!=null?data.getData():null;
         if(u!=null&&!"content".equals(u.getScheme()))u=null;

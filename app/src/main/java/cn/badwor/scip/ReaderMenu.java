@@ -11,7 +11,8 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 
 final class ReaderMenu {
-    static final int INK=0xff9ef2c6, EDGE=0xff34574a, BG=0xff10231d;
+    static int INK=0xff9ef2c6, EDGE=0xff34574a, BG=0xff10231d;
+    static void applyTheme(int bg,int ink,int edge,int panel,boolean alert){INK=ink;EDGE=edge;BG=panel;}
     final Context context;
     final LinearLayout panel;
     final PopupWindow window;
