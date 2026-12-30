@@ -8,22 +8,18 @@ online.write_text(s,encoding='utf-8')
 
 main=Path('app/src/main/java/cn/badwor/scip/MainActivity.java')
 s=main.read_text(encoding='utf-8')
+# Remove any duplicate bridge block left by an interrupted/idempotent patch.
+first=s.find('    final class HomeOnlineBridge {')
+second=s.find('    /* bridge already patched */\n    final class HomeOnlineBridge {')
+if first>=0 and second>first:
+    end=second+len('    /* bridge already patched */\n')
+    s=s[:first]+s[end:]
 s=s.replace('OnlineSources.homeArticle("scp-173");','OnlineSources.homeArticle("scp-173",false);').replace('OnlineSources.homeArticle(random);','OnlineSources.homeArticle(random,true);')
 if 'volatile JSONObject prefetchedFeatured' not in s:
     s=s.replace('ReaderLibrary library;','ReaderLibrary library;\n    volatile JSONObject prefetchedFeatured,prefetchedExcerpt;\n    volatile boolean homeFetchRunning,homePageReady;')
-old='''    final class HomeOnlineBridge {
-        @JavascriptInterface public void refresh(){
-            new Thread(()->{
-                String[] pool={"scp-049","scp-173","scp-682","scp-3008","scp-cn-054"};
-                String random=pool[ThreadLocalRandom.current().nextInt(pool.length)];
-                JSONObject featured=OnlineSources.homeArticle("scp-173",false);
-                JSONObject excerpt=OnlineSources.homeArticle(random,true);
-                runOnUiThread(()->{if(terminal==null)return;terminal.evaluateJavascript("window.__onlineHomeApply("+featured.toString()+","+excerpt.toString()+")",null);});
-            }).start();
-        }
-    }
-'''
-new='''    final class HomeOnlineBridge {
+if 'void prefetchHomeOnline(){' not in s:
+    marker='    void syncTheme(){'
+    bridge='''    final class HomeOnlineBridge {
         @JavascriptInterface public void refresh(){prefetchHomeOnline();}
     }
     void prefetchHomeOnline(){
@@ -43,20 +39,18 @@ new='''    final class HomeOnlineBridge {
         if(!homePageReady||terminal==null||prefetchedFeatured==null||prefetchedExcerpt==null)return;
         terminal.evaluateJavascript("window.__onlineHomeApply("+prefetchedFeatured.toString()+","+prefetchedExcerpt.toString()+")",null);
     }
+
 '''
-if old in s:s=s.replace(old,new,1)
-else:
-    s=s.replace('    final class HomeOnlineBridge {',new+'\n    /* bridge already patched */\n    final class HomeOnlineBridge {',1)
-# Begin fetching before WebView navigation, while the startup/progress animation is running.
-needle='''        terminal=make(true);terminal.addJavascriptInterface(new HomeOnlineBridge(),"ScipOnline");reader=make(true);'''
-if needle in s and 'prefetchHomeOnline();' not in s[s.index(needle):s.index(needle)+500]:
-    s=s.replace(needle,needle+'\n        prefetchHomeOnline();',1)
-# Apply prefetched result as soon as the homepage document is ready; do not start a second request.
-s=s.replace('''                if(!HOME.equals(url))return;
-                terminal.evaluateJavascript("if(typeof window.__onlineHomeRefresh==='function')window.__onlineHomeRefresh()",null);''','''                if(!HOME.equals(url))return;
+    s=s.replace(marker,bridge+marker,1)
+needle='terminal=make(true);terminal.addJavascriptInterface(new HomeOnlineBridge(),"ScipOnline");reader=make(true);'
+if needle in s and 'prefetchHomeOnline();' not in s[s.index(needle):s.index(needle)+600]:s=s.replace(needle,needle+'\n        prefetchHomeOnline();',1)
+old='''                if(!HOME.equals(url))return;
+                terminal.evaluateJavascript("if(typeof window.__onlineHomeRefresh==='function')window.__onlineHomeRefresh()",null);'''
+new='''                if(!HOME.equals(url))return;
                 homePageReady=true;
                 applyPrefetchedHomeOnline();
-                if(prefetchedFeatured==null)prefetchHomeOnline();''',1)
+                if(prefetchedFeatured==null)prefetchHomeOnline();'''
+s=s.replace(old,new,1)
 main.write_text(s,encoding='utf-8')
 
 h=Path('index.html');s=h.read_text(encoding='utf-8')
