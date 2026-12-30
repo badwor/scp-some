@@ -6,8 +6,8 @@ android {
         applicationId 'cn.badwor.scip'
         minSdk 26
         targetSdk 35
-        versionCode 108
-        versionName '0.9.18'
+        versionCode 109
+        versionName '0.9.19'
     }
     buildTypes { release { applicationIdSuffix '.release' } }
     compileOptions {
@@ -26,6 +26,11 @@ tasks.register('prepareTerminal') {
     outputs.file output
     doLast {
         String html = terminal.getText('UTF-8')
+        String prefix = 'const catalog={library:['
+        int first = html.indexOf(prefix)
+        int next = first < 0 ? -1 : html.indexOf('],stories:', first)
+        if (next < 0) throw new GradleException('Missing project catalog cards')
+        html = html.substring(0, first + prefix.length()) + "['scp-series','原站项目','英文主站作品 · 中文译文'],['scp-series-cn','中文分部','SCP-CN 原创项目'],['joke-scps','搞笑 SCP','原站译文与中文原创 · J 类'],['scp-ex','已解明','原站译文与中文原创 · EX 类']" + html.substring(next)
         int start = html.indexOf('function mountWiki(')
         int end = html.indexOf('$(\'wikiHome\').onclick', start)
         if (start < 0 || end <= start) throw new GradleException('Missing web reader hooks')
@@ -37,7 +42,7 @@ tasks.register('prepareTerminal') {
 }
 $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/card')};
 ''' + html.substring(end)
-        html = html.replace('BUILD 0.9.7','BUILD '+buildLabel+' / APK').replace('0,0,224,224','0,0,512,512').replace('中文原创 · 001–999','软件内目录 · 中文原创').replace('英文站作品的中文译文','软件内目录 · 中文译文')
+        html = html.replace('id="official">中文分部','id="official">在线档案').replace('BUILD 0.9.7','BUILD '+buildLabel+' / APK').replace('0,0,224,224','0,0,512,512')
         if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
         File out=output.get().asFile
         out.parentFile.mkdirs()

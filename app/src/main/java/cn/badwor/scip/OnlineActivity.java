@@ -5,7 +5,15 @@ import android.graphics.Bitmap;
 import android.webkit.*;
 
 public final class OnlineActivity extends MainActivity {
+    private static final String JOKES=BASE+"catalog-j.html", EXPLAINED=BASE+"catalog-ex.html";
     @Override public SharedPreferences getPreferences(int mode) {return getSharedPreferences("MainActivity",mode);}
+    @Override boolean isCatalog(String url){return super.isCatalog(url)||JOKES.equals(url)||EXPLAINED.equals(url);}
+    @Override void openReader(String url,boolean catalogSource){
+        String wiki="https://"+HOST+"/";
+        String target=(wiki+"joke-scps").equals(url)?JOKES:(wiki+"scp-ex").equals(url)?EXPLAINED:null;
+        if(!catalogSource&&target!=null&&terminal.getVisibility()==android.view.View.VISIBLE){message("");show(catalog);catalog.loadUrl(target);return;}
+        super.openReader(url,catalogSource);
+    }
     @Override void setupCatalog(){
         super.setupCatalog();
         catalog.setWebViewClient(new Client(catalog.getWebViewClient()){
