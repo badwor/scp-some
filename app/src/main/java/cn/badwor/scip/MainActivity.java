@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> pending;
     byte[] png;
     int request,session;
-    boolean terminalMode,ready,failed,extracting,fromCatalog,resetHistory,motionAllowed,looking;
+    boolean terminalMode,ready,failed,extracting,fromCatalog,resetHistory,motionAllowed,looking,nativeLaunchApplied;
     record ArticlePage(String url, byte[] body) {}
 
     int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
@@ -130,15 +130,25 @@ public class MainActivity extends Activity {
         }
         menu.show(controls);
     }
+    boolean terminalNavigation(WebView w,WebResourceRequest r){
+        if(!r.isForMainFrame()||!HOME.equals(w.getUrl()))return true;
+        Uri u=r.getUrl();String s=u.toString();
+        if(official(u))openReader(s,false);
+        else if("sciplocal://catalog/cn".equals(s)||"sciplocal://catalog/en".equals(s)){message("");show(catalog);catalog.loadUrl(s.endsWith("/cn")?CN:EN);}
+        else if("sciplocal://export/card".equals(s)&&r.hasGesture())exportCard();return true;
+    }
+
     void setupTerminal(){
+        });
         terminal.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){if(HOME.equals(r.getUrl().toString()))return asset("index.html");return r.isForMainFrame()?block():null;}
-            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
-                if(!r.isForMainFrame()||!HOME.equals(w.getUrl()))return true;
-                Uri u=r.getUrl();String s=u.toString();
-                if(official(u))openReader(s,false);
-                else if("sciplocal://catalog/cn".equals(s)||"sciplocal://catalog/en".equals(s)){message("");show(catalog);catalog.loadUrl(s.endsWith("/cn")?CN:EN);}
-                else if("sciplocal://export/card".equals(s)&&r.hasGesture())exportCard();return true;
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return terminalNavigation(w,r);}
+            @Override public void onPageFinished(WebView w,String url){
+                if(!HOME.equals(url)||nativeLaunchApplied)return;nativeLaunchApplied=true;
+                String nt=getIntent().getStringExtra("native_theme"),na=getIntent().getStringExtra("native_route");boolean alarm=getIntent().getBooleanExtra("native_alert",false);
+                if(nt==null&&na==null)return;if(!"blue".equals(nt)&&!"gold".equals(nt)&&!"gray".equals(nt))nt="green";if(na==null)na="home";
+                String js="(()=>{try{const p=JSON.parse(localStorage.getItem('cn07-settings')||'{}');p.theme='"+nt+"';localStorage.setItem('cn07-settings',JSON.stringify(p));document.body.dataset.theme=p.theme;if(typeof apply==='function')apply();if(!$('enter').hidden)$('enter').click();if("+alarm+"&&typeof alarm==='function')alarm(true);if('"+na+"'!=='home'&&typeof show==='function')show('"+na+"')}catch(e){}})()";
+                w.evaluateJavascript(js,null);
             }
         });
         terminal.setWebChromeClient(new WebChromeClient(){
