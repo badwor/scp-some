@@ -21,10 +21,12 @@ for i in reversed(positions[1:]):
     if end is None: raise SystemExit('Unbalanced terminalNavigation method')
     s=s[:i]+s[end:]
 main.write_text(s)
-# The native shell was initially kept invisible while assembling its views. Reveal it
-# before placing the original-style boot progress layer over it.
 p=root/'app/src/main/java/cn/badwor/scip/NativeHomeActivity.java'
 t=p.read_text()
-needle='    private void showBoot(){\n        overlay=new FrameLayout(this);'
-if needle in t:t=t.replace(needle,'    private void showBoot(){\n        root.setVisibility(View.VISIBLE);\n        overlay=new FrameLayout(this);',1)
+t=t.replace('private LinearLayout main,content,drawerPanel;','private LinearLayout main,content,drawerPanel;\n    private Button navButton;')
+t=t.replace('Button nav=plain("☰",24);nav.setContentDescription("打开侧边栏");nav.setOnClickListener(v->openDrawer());header.addView(nav,new LinearLayout.LayoutParams(dp(44),dp(48)));','navButton=plain("☰",24);navButton.setContentDescription("打开侧边栏");navButton.setVisibility(View.GONE);navButton.setOnClickListener(v->openDrawer());header.addView(navButton,new LinearLayout.LayoutParams(dp(44),dp(48)));')
+t=t.replace('Logo logo=new Logo();LinearLayout.LayoutParams lp=', 'android.widget.ImageView logo=new android.widget.ImageView(this);logo.setImageResource(R.drawable.emblem);logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams lp=')
+t=t.replace('Logo small=new Logo();LinearLayout.LayoutParams sp=', 'android.widget.ImageView small=new android.widget.ImageView(this);small.setImageResource(R.drawable.emblem);small.setBackgroundColor(0x00000000);small.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams sp=')
+t=t.replace('enter.setOnClickListener(v->{entered=true;showHome(true);});','enter.setOnClickListener(v->{entered=true;if(navButton!=null)navButton.setVisibility(View.VISIBLE);showHome(true);});')
+t=t.replace('private void showGate(){current="gate";clear();','private void showGate(){current="gate";if(navButton!=null)navButton.setVisibility(View.GONE);clear();')
 p.write_text(t)
