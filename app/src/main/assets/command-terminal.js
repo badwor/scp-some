@@ -8,7 +8,7 @@
   if(!output||!form||!input)return;
   const history=[];let cursor=0;
   function line(value,kind='out'){
-    const row=document.createElement('div');row.className='cmd-line cmd-'+kind;row.textContent=value;output.appendChild(row);
+    const row=document.createElement('div');row.className='cmd-line cmd-'+kind;row.textContent=String(value);output.appendChild(row);
     if(document.body.classList.contains('motion')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){row.style.opacity='0';row.animate([{opacity:0,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:160,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'});}
     output.scrollTop=output.scrollHeight;
   }
@@ -28,7 +28,7 @@
   function execute(raw){
     const source=raw.trim();if(!source)return;
     history.push(source);cursor=history.length;line('CN-07 $ '+source,'input');
-    const parts=source.match(/(?:"[^"]*"|'[^']*'|\\S+)/g)||[];
+    const parts=source.match(/(?:"[^"]*"|'[^']*'|\S+)/g)||[];
     const cmd=(parts.shift()||'').replace(/^['"]|['"]$/g,'').toLowerCase();
     const arg=parts.join(' ').replace(/^['"]|['"]$/g,'');
     switch(cmd){
