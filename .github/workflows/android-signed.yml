@@ -25,7 +25,23 @@ jobs:
           if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
+      - name: Bundle public catalog metadata
+        run: |
+          python3 -m venv "$RUNNER_TEMP/catalog-venv"
+          "$RUNNER_TEMP/catalog-venv/bin/pip" install beautifulsoup4==4.13.4
+          "$RUNNER_TEMP/catalog-venv/bin/python" scripts/bundle-catalog.py
       - run: gradle --no-daemon :app:assembleRelease
+      - name: Verify packaged catalog
+        run: |
+          unzip -p app/build/outputs/apk/release/app-release-unsigned.apk assets/catalog.html > "$RUNNER_TEMP/catalog.html"
+          node - "$RUNNER_TEMP/catalog.html" <<'JS'
+          const assert=require('node:assert/strict');
+          const html=require('node:fs').readFileSync(process.argv[2],'utf8');
+          const data=JSON.parse(html.match(/<script id="bundled-catalog" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+          new Function(html.split('<script>')[1].split('</script>')[0]);
+          for(const [volume,slug] of [['scp-series','scp-049'],['scp-series-2','scp-1000'],['scp-series-cn','scp-cn-002']]) assert(data[volume].rows.some(r=>r.slug===slug));
+          console.log('Bundled volumes:',Object.keys(data).length);
+          JS
       - name: Sign APK and verify signing certificate
         env:
           SCIP_KEYSTORE_B64: ${{ secrets.SCIP_KEYSTORE_B64 }}
