@@ -19,11 +19,13 @@ android {
 dependencies { implementation 'org.jsoup:jsoup:1.18.3' }
 def terminal = rootProject.file('index.html')
 def rooms = file('src/main/assets/reading-rooms.js')
+def commandTerminal = file('src/main/assets/command-terminal.js')
 def output = layout.buildDirectory.file('terminalAssets/index.html')
 def buildLabel = android.defaultConfig.versionName
 tasks.register('prepareTerminal') {
     inputs.file terminal
     inputs.file rooms
+    inputs.file commandTerminal
     inputs.file file('build.gradle')
     outputs.file output
     doLast {
@@ -34,7 +36,7 @@ tasks.register('prepareTerminal') {
         if (next < 0) throw new GradleException('Missing project catalog cards')
         html = html.substring(0, first + prefix.length()) + "['scp-series','原站项目','英文主站作品 · 中文译文'],['scp-series-cn','中文分部','SCP-CN 原创项目'],['joke-scps','搞笑 SCP','原站译文与中文原创 · J 类'],['scp-ex','已解明','原站译文与中文原创 · EX 类']" + html.substring(next)
         int start = html.indexOf('function mountWiki(')
-        int end = html.indexOf('$(\'wikiHome\').onclick', start)
+        int end = html.indexOf('$(\\'wikiHome\\').onclick', start)
         if (start < 0 || end <= start) throw new GradleException('Missing web reader hooks')
         html = html.substring(0,start) + '''function openWiki(slug,label){
  if(!/^[a-z0-9-]*$/.test(slug))return;
@@ -45,11 +47,19 @@ tasks.register('prepareTerminal') {
 $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/card')};
 ''' + html.substring(end)
         html = html.replace('id="official">中文分部','id="official">在线档案').replace('BUILD 0.9.7','BUILD '+buildLabel+' / APK').replace('0,0,224,224','0,0,512,512')
+        html = html.replace('<button id="alarm"', '<button data-page="command">06　模拟命令行</button><button id="alarm"')
+        String commandPage = '''<section class="page" id="command" hidden><button class="plain back">← 返回首页</button><h2>模拟命令行</h2><div class="command-shell"><div class="command-head"><span>SCiP-NET / LOCAL SHELL</span><span>CN-07</span></div><div id="command-output" role="log" aria-live="polite" aria-label="本地模拟命令输出"></div><form id="command-form"><label for="command-input">CN-07 $</label><input id="command-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="160" aria-label="输入模拟命令"><button class="plain" type="submit">执行 ↵</button></form><small>本地模拟环境 · 不执行 Android 或系统命令</small></div></section>'''
+        if (!html.contains('id="command"')) {
+            String pageAnchor = '<section class="page" id="logs" hidden>'
+            if (!html.contains(pageAnchor)) throw new GradleException('Missing logs page insertion point')
+            html = html.replace(pageAnchor,commandPage+pageAnchor)
+        }
+        html = html.replace('</head>', '<style>#command .command-shell{background:var(--panel);border:1px solid var(--edge);border-radius:4px;padding:12px 14px;margin-top:10px}#command .command-head{display:flex;justify-content:space-between;color:var(--ink);font:11px/1.5 monospace;letter-spacing:.1em;border-bottom:1px solid var(--edge);padding-bottom:9px}#command-output{height:min(48vh,430px);min-height:220px;overflow:auto;padding:12px 2px;font:13px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:none}#command-output::-webkit-scrollbar{display:none}.cmd-line{padding:1px 0;color:#dce7e1}.cmd-input{color:var(--ink)}.cmd-error{color:#ff998a}#command-form{display:flex;align-items:center;gap:7px;border-top:1px solid var(--edge);padding-top:8px}#command-form label{color:var(--ink);font:12px monospace;white-space:nowrap}#command-form input{flex:1;min-width:0;width:auto;min-height:42px;padding:8px;background:transparent;border:0;color:var(--ink);font:13px monospace}#command-form button{width:auto;min-height:42px;white-space:nowrap}#command .command-shell>small{display:block;margin-top:8px}</style></head>')
         html = html.replace('</head>', '<style>main,main *{scrollbar-width:none}main::-webkit-scrollbar,main *::-webkit-scrollbar{display:none}</style></head>')
         if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
         int scriptEnd=html.lastIndexOf('</script>')
         if(scriptEnd<0)throw new GradleException('Missing terminal script')
-        html=html.substring(0,scriptEnd)+'\n'+rooms.getText('UTF-8')+'\n'+html.substring(scriptEnd)
+        html=html.substring(0,scriptEnd)+'\\n'+rooms.getText('UTF-8')+'\\n'+commandTerminal.getText('UTF-8')+'\\n'+html.substring(scriptEnd)
         File out=output.get().asFile
         out.parentFile.mkdirs()
         out.setText(html,'UTF-8')
