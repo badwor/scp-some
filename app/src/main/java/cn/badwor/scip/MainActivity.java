@@ -1,26 +1,191 @@
 package cn.badwor.scip;
 
-import android.app.Activity;import android.content.Intent;import android.graphics.Color;import android.net.Uri;import android.os.Bundle;import android.util.Base64;import android.view.*;import android.webkit.*;import android.widget.*;import java.io.*;import org.json.JSONTokener;
-public class MainActivity extends Activity{
- static final String HOME="https://appassets.androidplatform.net/index.html",HOST="scp-wiki-cn.wikidot.com";static final int PICK=11,SAVE=12;WebView terminal,reader,article;LinearLayout page;TextView error;ProgressBar bar;Button modeButton;String lastUrl,extractor,template;ValueCallback<Uri[]> pending;byte[] png;boolean resetHistory,terminalMode,readerReady,readerFailed;int requestId;
- int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}boolean official(Uri u){return "https".equals(u.getScheme())&&HOST.equalsIgnoreCase(u.getEncodedAuthority());}void notice(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
- void browser(Uri u){if(!"https".equals(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null)return;try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){notice("未找到可用浏览器");}}
- WebView make(boolean js){WebView w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(js);s.setDomStorageEnabled(js);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);CookieManager.getInstance().setAcceptThirdPartyCookies(w,false);return w;}
- Button action(LinearLayout row,String label,Runnable run){Button b=new Button(this);b.setText(label);b.setTextSize(13);b.setTextColor(0xff9ef2c6);b.setBackgroundColor(0xff10231d);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setOnClickListener(v->run.run());row.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));return b;}
- String asset(String p){try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open(p),java.nio.charset.StandardCharsets.UTF_8))){StringBuilder b=new StringBuilder();String l;while((l=r.readLine())!=null)b.append(l).append('\n');return b.toString();}catch(IOException e){return null;}}
- @Override public void onCreate(Bundle state){super.onCreate(state);extractor=asset("reader-mode.js");template=asset("reader-page.html");FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xff081310);if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets p=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});}terminal=make(true);root.addView(terminal);page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setVisibility(View.GONE);page.setBackgroundColor(0xff081310);root.addView(page);LinearLayout row=new LinearLayout(this);page.addView(row);action(row,"← 终端",this::closeReader);action(row,"上一页",this::readerBack);modeButton=action(row,"终端模式",this::toggleReaderMode);action(row,"重试",()->{if(lastUrl!=null)reader.loadUrl(lastUrl);});action(row,"浏览器 ↗",()->{if(lastUrl!=null)browser(Uri.parse(lastUrl));});bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);page.addView(bar,-1,dp(3));error=new TextView(this);error.setPadding(dp(12),dp(8),dp(12),dp(8));error.setTextColor(Color.WHITE);error.setVisibility(View.GONE);page.addView(error);FrameLayout area=new FrameLayout(this);page.addView(area,new LinearLayout.LayoutParams(-1,0,1));reader=make(true);reader.getSettings().setBuiltInZoomControls(true);reader.getSettings().setDisplayZoomControls(false);reader.getSettings().setUseWideViewPort(true);reader.getSettings().setLoadWithOverviewMode(true);area.addView(reader,new FrameLayout.LayoutParams(-1,-1));article=make(false);article.setBackgroundColor(0xff081310);article.setVisibility(View.GONE);area.addView(article,new FrameLayout.LayoutParams(-1,-1));setContentView(root);setupArticle();setupTerminal();setupReader();terminal.loadUrl(HOME);}
- void setupArticle(){article.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){Uri u=r.getUrl();if(!r.isForMainFrame())return true;if(u.toString().startsWith(TerminalArticle.LOCAL+"#"))return false;if(r.hasGesture()){if(official(u))reader.loadUrl(u.toString());else browser(u);}return true;}@Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&!TerminalArticle.LOCAL.equals(r.getUrl().toString())?blocked():null;}});}
- void setupTerminal(){terminal.setWebViewClient(new WebViewClient(){@Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){if(HOME.equals(r.getUrl().toString()))try{return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));}catch(IOException e){return blocked();}if(r.isForMainFrame())return blocked();return null;}@Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){if(!r.isForMainFrame()||!HOME.equals(w.getUrl()))return true;Uri u=r.getUrl();String s=u.toString();if(official(u))openReader(s);else if("sciplocal://catalog".equals(s))openCatalog();else if("sciplocal://close-catalog".equals(s))closeReader();else if("sciplocal://export/card".equals(s)&&r.hasGesture())exportCard();return true;}});terminal.setWebChromeClient(new WebChromeClient(){@Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){if(pending!=null)return false;pending=cb;try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"}),PICK);}catch(Exception e){pending=null;cb.onReceiveValue(null);}return true;}});}
- void setupReader(){reader.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){Uri u=r.getUrl();if(!r.isForMainFrame())return !"https".equals(u.getScheme());if(official(u))return false;if(r.hasGesture())browser(u);return true;}@Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&!official(r.getUrl())?blocked():null;}@Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap f){readerReady=false;readerFailed=false;requestId++;modeButton.setEnabled(false);original();if(!official(Uri.parse(url)))return;lastUrl=url;error.setVisibility(View.GONE);bar.setVisibility(View.VISIBLE);}@Override public void onPageFinished(WebView w,String url){if(!url.equals(lastUrl)||!official(Uri.parse(url))||page.getVisibility()!=View.VISIBLE)return;if(resetHistory){w.clearHistory();resetHistory=false;}readerReady=true;modeButton.setEnabled(!readerFailed);applyReaderMode(false);}@Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&official(r.getUrl()))fail(e.getDescription().toString());}});reader.setWebChromeClient(new WebChromeClient(){@Override public void onProgressChanged(WebView w,int p){bar.setProgress(p);bar.setVisibility(p==100?View.INVISIBLE:View.VISIBLE);}});}
- void openCatalog(){terminal.setVisibility(View.GONE);page.setVisibility(View.VISIBLE);readerReady=false;reader.setVisibility(View.GONE);article.setVisibility(View.GONE);WebView cat=make(true);page.addView(cat,new LinearLayout.LayoutParams(-1,0,1));cat.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){String s=r.getUrl().toString();if(s.startsWith("scipwiki://")){String slug=s.substring(11);openReader("https://scp-wiki-cn.wikidot.com/"+slug);w.destroy();return true;}if(s.equals("sciplocal://close-catalog")){closeReader();w.destroy();return true;}return true;}});try{cat.loadUrl("file:///android_asset/catalog.html");}catch(Exception e){notice("项目目录加载失败");}}
- void original(){reader.setVisibility(View.VISIBLE);article.setVisibility(View.GONE);modeButton.setText("终端模式");}
- void toggleReaderMode(){terminalMode=article.getVisibility()!=View.VISIBLE;getPreferences(MODE_PRIVATE).edit().putBoolean("terminal_reader",terminalMode).apply();applyReaderMode(true);}
- void applyReaderMode(boolean user){if(!terminalMode||!readerReady||readerFailed){original();return;}notice("终端文章提取将在下一版启用");original();}
- void openReader(String url){lastUrl=url;resetHistory=true;readerReady=false;modeButton.setEnabled(false);terminal.setVisibility(View.GONE);page.setVisibility(View.VISIBLE);reader.setVisibility(View.VISIBLE);article.setVisibility(View.GONE);reader.loadUrl(url);reader.requestFocus();}
- void closeReader(){readerReady=false;requestId++;reader.stopLoading();reader.loadUrl("about:blank");article.stopLoading();page.setVisibility(View.GONE);terminal.setVisibility(View.VISIBLE);terminal.requestFocus();}
- void readerBack(){if(!resetHistory&&reader.canGoBack())reader.goBack();else closeReader();}
- WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
- void fail(String r){readerFailed=true;modeButton.setEnabled(false);original();error.setText("中文分部加载失败："+r);error.setVisibility(View.VISIBLE);}
- void exportCard(){terminal.evaluateJavascript("document.getElementById('badge').toDataURL('image/png')",json->{});}
- @Override public void onBackPressed(){if(page.getVisibility()==View.VISIBLE){readerBack();return;}moveTaskToBack(true);}
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Base64;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONTokener;
+
+public class MainActivity extends Activity {
+    static final String BASE="https://appassets.androidplatform.net/", HOME=BASE+"index.html", HOST="scp-wiki-cn.wikidot.com";
+    static final String CN=BASE+"catalog-cn.html", EN=BASE+"catalog-en.html";
+    static final int PICK=11,SAVE=12;
+    WebView terminal,reader,article,catalog;
+    FrameLayout area;
+    ProgressBar bar;
+    TextView status;
+    Button controls;
+    String lastUrl,extractor,template,articleUrl;
+    volatile ArticlePage local;
+    ValueCallback<Uri[]> pending;
+    byte[] png;
+    int request, session;
+    boolean terminalMode,ready,failed,extracting,fromCatalog,resetHistory;
+    record ArticlePage(String url, byte[] body) {}
+
+    int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
+    boolean official(Uri u){return "https".equals(u.getScheme())&&HOST.equalsIgnoreCase(u.getEncodedAuthority());}
+    boolean isCatalog(String s){return CN.equals(s)||EN.equals(s);}
+    void notice(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    void browser(){if(lastUrl!=null&&official(Uri.parse(lastUrl)))external(Uri.parse(lastUrl));}
+    void external(Uri u){if(!"https".equals(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null)return;
+        try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){notice("未找到可用浏览器");}}
+    WebView make(boolean js){
+        WebView w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(js);s.setDomStorageEnabled(js);
+        s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);CookieManager.getInstance().setAcceptThirdPartyCookies(w,false);
+        w.setBackgroundColor(0xff081310);return w;
+    }
+    WebResourceResponse block(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
+    WebResourceResponse asset(String name){try{return new WebResourceResponse("text/html","UTF-8",getAssets().open(name));}catch(IOException e){return block();}}
+    void show(WebView w){for(WebView view:new WebView[]{terminal,reader,article,catalog})view.setVisibility(view==w?View.VISIBLE:View.GONE);controls.setVisibility(w==terminal?View.GONE:View.VISIBLE);if(w==terminal||w==catalog)bar.setVisibility(View.GONE);}
+    void message(String s){status.setText(s);status.setVisibility(s.isEmpty()?View.GONE:View.VISIBLE);}
+    void preference(boolean enabled){terminalMode=enabled;getPreferences(MODE_PRIVATE).edit().putBoolean("terminal_reader",enabled).apply();}
+
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        terminalMode=getPreferences(MODE_PRIVATE).getBoolean("terminal_reader",false);
+        extractor=TerminalArticle.asset(this,"reader-mode.js");template=TerminalArticle.asset(this,"reader-page.html");
+        FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xff081310);
+        if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,in)->{
+            android.graphics.Insets p=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});}
+        area=new FrameLayout(this);root.addView(area,new FrameLayout.LayoutParams(-1,-1));
+        terminal=make(true);reader=make(true);article=make(false);catalog=make(true);
+        reader.getSettings().setBuiltInZoomControls(true);reader.getSettings().setDisplayZoomControls(false);reader.getSettings().setUseWideViewPort(true);reader.getSettings().setLoadWithOverviewMode(true);
+        for(WebView view:new WebView[]{terminal,reader,article,catalog})area.addView(view,new FrameLayout.LayoutParams(-1,-1));
+        controls=new Button(this);controls.setText("⋯");controls.setTextSize(24);controls.setTextColor(0xff9ef2c6);controls.setPadding(0,0,0,0);controls.setContentDescription("阅读操作");
+        GradientDrawable shape=new GradientDrawable();shape.setColor(0xf0173127);shape.setCornerRadius(dp(18));shape.setStroke(dp(1),0xff436a57);controls.setBackground(shape);controls.setElevation(dp(3));
+        FrameLayout.LayoutParams floating=new FrameLayout.LayoutParams(dp(52),dp(52),Gravity.BOTTOM|Gravity.END);floating.setMargins(dp(16),0,dp(16),dp(16));root.addView(controls,floating);controls.setOnClickListener(v->menu());
+        status=new TextView(this);status.setTextColor(0xffe3f1ea);status.setBackgroundColor(0xf0173127);status.setPadding(dp(12),dp(8),dp(12),dp(8));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        FrameLayout.LayoutParams hint=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);hint.setMargins(dp(14),0,dp(14),dp(77));root.addView(status,hint);
+        bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);root.addView(bar,new FrameLayout.LayoutParams(-1,dp(2),Gravity.BOTTOM));
+        setContentView(root);message("");show(terminal);setupTerminal();setupCatalog();setupReader();setupArticle();terminal.loadUrl(HOME);
+    }
+    void menu(){
+        PopupMenu menu=new PopupMenu(this,controls);Menu items=menu.getMenu();
+        items.add(0,1,0,"← 返回终端");
+        if(catalog.getVisibility()!=View.VISIBLE){
+            items.add(0,2,1,fromCatalog?"上一页 / 项目目录":"上一页");
+            items.add(0,3,2,article.getVisibility()==View.VISIBLE||extracting?"切回原站模式":"切换到终端排版").setEnabled(ready&&!failed);
+            items.add(0,4,3,"重新加载");items.add(0,5,4,"用浏览器打开");
+        }
+        menu.setOnMenuItemClickListener(item->{switch(item.getItemId()){
+            case 1:closeReader();break;case 2:readerBack();break;
+            case 3:if(extracting||article.getVisibility()==View.VISIBLE){preference(false);cancelArticle();message("");show(reader);}else{preference(true);extract(true);}break;
+            case 4:if(lastUrl!=null)reader.loadUrl(lastUrl);break;case 5:browser();break;default:return false;
+        }return true;});menu.show();
+    }
+    void setupTerminal(){
+        terminal.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){if(HOME.equals(r.getUrl().toString()))return asset("index.html");return r.isForMainFrame()?block():null;}
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
+                if(!r.isForMainFrame()||!HOME.equals(w.getUrl()))return true;
+                Uri u=r.getUrl();String s=u.toString();
+                if(official(u))openReader(s,false);
+                else if("sciplocal://catalog/cn".equals(s)||"sciplocal://catalog/en".equals(s)){message("");show(catalog);catalog.loadUrl(s.endsWith("/cn")?CN:EN);}
+                else if("sciplocal://export/card".equals(s)&&r.hasGesture())exportCard();return true;
+            }
+        });
+        terminal.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){
+                if(pending!=null||!HOME.equals(w.getUrl()))return false;pending=cb;
+                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"}),PICK);}
+                catch(Exception e){pending=null;cb.onReceiveValue(null);}return true;
+            }
+        });
+    }
+    void setupCatalog(){catalog.setWebViewClient(new WebViewClient(){
+        @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&isCatalog(r.getUrl().toString())?asset("catalog.html"):block();}
+        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){if(!r.isForMainFrame())return true;if(isCatalog(r.getUrl().toString()))return false;if(isCatalog(w.getUrl())&&official(r.getUrl()))openReader(r.getUrl().toString(),true);return true;}
+    });}
+    void setupReader(){
+        reader.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){Uri u=r.getUrl();if(!r.isForMainFrame())return !"https".equals(u.getScheme());if(official(u))return false;if(r.hasGesture())external(u);return true;}
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&!official(r.getUrl())?block():null;}
+            @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap f){
+                if(!official(Uri.parse(url))||catalog.getVisibility()==View.VISIBLE||terminal.getVisibility()==View.VISIBLE)return;
+                ready=false;failed=false;lastUrl=url;cancelArticle();show(reader);message("");bar.setVisibility(View.VISIBLE);
+            }
+            @Override public void onPageFinished(WebView w,String url){
+                if(!url.equals(lastUrl)||!url.equals(w.getUrl())||!official(Uri.parse(url))||reader.getVisibility()!=View.VISIBLE||failed)return;
+                if(resetHistory){w.clearHistory();resetHistory=false;}
+                ready=true;bar.setVisibility(View.GONE);extract(false);
+            }
+            @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&r.getUrl().toString().equals(lastUrl))fail(e.getDescription().toString());}
+            @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&r.getUrl().toString().equals(lastUrl))fail("HTTP "+e.getStatusCode());}
+        });
+        reader.setWebChromeClient(new WebChromeClient(){@Override public void onProgressChanged(WebView w,int p){if(reader.getVisibility()==View.VISIBLE){bar.setProgress(p);bar.setVisibility(p==100||failed?View.GONE:View.VISIBLE);}}});
+    }
+    void setupArticle(){article.setWebViewClient(new WebViewClient(){
+        @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+            String url=r.getUrl().toString();ArticlePage p=local;
+            if(r.isForMainFrame()){
+                if(p==null||!p.url().equals(url))return block();
+                return new WebResourceResponse("text/html","UTF-8",200,"OK",java.util.Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(p.body()));
+            }
+            if(!"https".equals(r.getUrl().getScheme())||"appassets.androidplatform.net".equals(r.getUrl().getHost()))return block();return null;
+        }
+        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
+            Uri u=r.getUrl();if(!r.isForMainFrame())return true;
+            if(articleUrl!=null&&u.toString().startsWith(articleUrl+"#"))return false;
+            if(r.hasGesture()&&article.getVisibility()==View.VISIBLE){
+                if(official(u)){Uri current=Uri.parse(lastUrl);if(current.buildUpon().fragment(null).build().equals(u.buildUpon().fragment(null).build())&&u.getFragment()==null){preference(false);cancelArticle();message("");show(reader);}else reader.loadUrl(u.toString());}
+                else external(u);
+            }
+            return true;
+        }
+        @Override public void onPageCommitVisible(WebView w,String url){
+            if(extracting&&url.equals(articleUrl)&&reader.getVisibility()==View.VISIBLE&&terminalMode){extracting=false;message("");show(article);}
+        }
+        @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&r.getUrl().toString().equals(articleUrl))articleFailure("终端排版页加载失败，已保留原站。");}
+        @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame()&&r.getUrl().toString().equals(articleUrl))articleFailure("终端排版页加载失败，已保留原站。");}
+    });}
+    void extract(boolean user){
+        if(!terminalMode||!ready||failed||reader.getVisibility()!=View.VISIBLE||extracting)return;
+        final String url=reader.getUrl();
+        if(url==null||!official(Uri.parse(url))||extractor==null||template==null){if(user)message("当前页面不能提取，仍显示原站。");return;}
+        final int token=++request;extracting=true;message("正在整理档案正文…");
+        area.postDelayed(()->{if(request==token&&extracting)articleFailure("终端排版超时，已保留原站。");},12000);
+        reader.evaluateJavascript(extractor,result->{
+            if(token!=request||!terminalMode||!url.equals(reader.getUrl())||reader.getVisibility()!=View.VISIBLE)return;
+            String html=TerminalArticle.render(template,result,url);
+            if(html==null){articleFailure("未找到可读正文，仍显示原站。");return;}
+            articleUrl=TerminalArticle.LOCAL+token+".html";
+            local=new ArticlePage(articleUrl,html.getBytes(StandardCharsets.UTF_8));
+            // GONE WebViews may never produce a visual commit. Load behind the still-visible original.
+            article.setVisibility(View.VISIBLE);reader.bringToFront();article.loadUrl(articleUrl);
+        });
+    }
+    void cancelArticle(){request++;extracting=false;articleUrl=null;local=null;article.stopLoading();article.setVisibility(View.GONE);}
+    void articleFailure(String text){cancelArticle();show(reader);message(text);}
+    void fail(String text){failed=true;ready=false;cancelArticle();bar.setVisibility(View.GONE);if(reader.getVisibility()==View.VISIBLE)message("中文分部加载失败："+text+"。可重试或打开浏览器。");}
+    void openReader(String url,boolean catalogSource){lastUrl=url;fromCatalog=catalogSource;resetHistory=true;ready=false;failed=false;cancelArticle();show(reader);message("");reader.loadUrl(url);}
+    void closeReader(){session++;ready=false;lastUrl=null;cancelArticle();show(terminal);reader.stopLoading();message("");terminal.requestFocus();}
+    void readerBack(){if(catalog.getVisibility()==View.VISIBLE){closeReader();return;}if(!resetHistory&&reader.canGoBack()){cancelArticle();show(reader);reader.goBack();}else if(fromCatalog){session++;ready=false;lastUrl=null;cancelArticle();show(catalog);reader.stopLoading();message("");}else closeReader();}
+    @Override public void onBackPressed(){
+        if(terminal.getVisibility()!=View.VISIBLE){readerBack();return;}
+        terminal.evaluateJavascript("(()=>{if(!$('boot').hidden){$('skip').click();return true}if($('drawer').open){$('close').click();return true}const b=document.querySelector('#desk:not([hidden]) > section:not([hidden]) .back');if(b){b.click();return true}return false})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
+    }
+    void exportCard(){
+        if(png!=null)return;
+        terminal.evaluateJavascript("document.getElementById('badge').toDataURL('image/png')",json->{
+            try{String url=(String)new JSONTokener(json).nextValue();if(!url.startsWith("data:image/png;base64,"))throw new IOException();png=Base64.decode(url.substring(url.indexOf(',')+1),Base64.DEFAULT);startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/png").putExtra(Intent.EXTRA_TITLE,"SCiP-"+System.currentTimeMillis()+".png"),SAVE);}
+            catch(Exception e){png=null;notice("导出失败");}
+        });
+    }
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);Uri u=result==RESULT_OK&&data!=null?data.getData():null;
+        if(u!=null&&!"content".equals(u.getScheme()))u=null;
+        if(code==PICK&&pending!=null){ValueCallback<Uri[]> cb=pending;pending=null;cb.onReceiveValue(u==null?null:new Uri[]{u});}
+        if(code==SAVE){byte[] bytes=png;png=null;if(bytes==null||u==null)return;final Uri dest=u;
+            new Thread(()->{try(OutputStream out=getContentResolver().openOutputStream(dest,"wt")){if(out==null)throw new IOException();out.write(bytes);}catch(Exception e){runOnUiThread(()->notice("保存失败"));return;}runOnUiThread(()->notice("工作证已保存"));}).start();}
+    }
+    @Override protected void onDestroy(){cancelArticle();if(pending!=null)pending.onReceiveValue(null);for(WebView w:new WebView[]{terminal,reader,article,catalog}){area.removeView(w);w.destroy();}super.onDestroy();}
 }
