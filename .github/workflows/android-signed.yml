@@ -1,6 +1,10 @@
 name: Android Fixed-Signature APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/apply-theme-sync.py'
 permissions:
   contents: write
 jobs:
