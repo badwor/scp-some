@@ -6,8 +6,8 @@ android {
         applicationId 'cn.badwor.scip'
         minSdk 26
         targetSdk 35
-        versionCode 142
-        versionName '0.9.52'
+        versionCode 143
+        versionName '0.9.53'
     }
     buildTypes { release { applicationIdSuffix '.release' } }
     compileOptions {
@@ -21,6 +21,7 @@ def terminal = rootProject.file('index.html')
 def rooms = file('src/main/assets/reading-rooms.js')
 def commandTerminal = file('src/main/assets/command-terminal.js')
 def alarmWarning = file('src/main/assets/alarm-warning.js')
+def siteMap = file('src/main/assets/site-map.js')
 def output = layout.buildDirectory.file('terminalAssets/index.html')
 def buildLabel = android.defaultConfig.versionName
 tasks.register('prepareTerminal') {
@@ -28,6 +29,7 @@ tasks.register('prepareTerminal') {
     inputs.file rooms
     inputs.file commandTerminal
     inputs.file alarmWarning
+    inputs.file siteMap
     inputs.file file('build.gradle')
     outputs.file output
     doLast {
@@ -62,7 +64,7 @@ $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/c
         if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
         int scriptEnd=html.lastIndexOf('</script>')
         if(scriptEnd<0)throw new GradleException('Missing terminal script')
-        html=html.substring(0,scriptEnd)+'\n'+rooms.getText('UTF-8')+'\n'+commandTerminal.getText('UTF-8')+'\n'+alarmWarning.getText('UTF-8')+'\n'+html.substring(scriptEnd)
+        html=html.substring(0,scriptEnd)+'\n'+rooms.getText('UTF-8')+'\n'+commandTerminal.getText('UTF-8')+'\n'+alarmWarning.getText('UTF-8')+'\n'+siteMap.getText('UTF-8')+'\n'+html.substring(scriptEnd)
         File out=output.get().asFile
         out.parentFile.mkdirs()
         out.setText(html,'UTF-8')
