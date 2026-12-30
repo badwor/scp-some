@@ -67,6 +67,6 @@ subprocess.run(['node','--check',str(p)],check=True)
 subprocess.run(['python3','scripts/check-anomaly-browser.py'],check=True)
 
 g=Path('app/build.gradle');gs=g.read_text(encoding='utf-8')
-gs=gs.replace('versionCode 150\n','versionCode 151\n').replace("versionName '0.9.60'","versionName '0.9.61'")
-assert 'versionCode 151\n' in gs and "versionName '0.9.61'" in gs
+gs=gs.replace('versionCode 151\n','versionCode 152\n').replace("versionName '0.9.61'","versionName '0.9.62'")
+assert 'versionCode 152\n' in gs and "versionName '0.9.62'" in gs
 g.write_text(gs,encoding='utf-8')
