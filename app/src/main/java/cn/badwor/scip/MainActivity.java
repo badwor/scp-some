@@ -138,14 +138,7 @@ public class MainActivity extends Activity {
         else if("sciplocal://export/card".equals(s)&&r.hasGesture())exportCard();return true;
     }
 
-    boolean terminalNavigation(WebView w,WebResourceRequest r){
-        if(!r.isForMainFrame()||!HOME.equals(w.getUrl()))return true;
-        Uri u=r.getUrl();String target=u.toString();
-        if(official(u))openReader(target,false);
-        else if("sciplocal://catalog/cn".equals(target)||"sciplocal://catalog/en".equals(target)){message("");show(catalog);catalog.loadUrl(target.endsWith("/cn")?CN:EN);}
-        else if("sciplocal://export/card".equals(target)&&r.hasGesture())exportCard();return true;
-    }
-    void setupTerminal(){
+void setupTerminal(){
         terminal.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){if(HOME.equals(r.getUrl().toString()))return asset("index.html");return r.isForMainFrame()?block():null;}
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return terminalNavigation(w,r);}
