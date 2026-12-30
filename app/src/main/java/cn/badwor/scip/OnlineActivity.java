@@ -5,25 +5,24 @@ import android.graphics.Bitmap;
 import android.webkit.*;
 
 public final class OnlineActivity extends MainActivity {
-    @Override public SharedPreferences getPreferences(int mode) {
-        // Retain reading preferences from installed versions whose activity was MainActivity.
-        return getSharedPreferences("MainActivity",mode);
-    }
+    @Override public SharedPreferences getPreferences(int mode) {return getSharedPreferences("MainActivity",mode);}
     @Override void setupCatalog(){
         super.setupCatalog();
         catalog.setWebViewClient(new Client(catalog.getWebViewClient()){
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
                 if(!r.isForMainFrame()&&"GET".equals(r.getMethod())){
-                    String url=r.getUrl().toString();
-                    String api=BASE+"catalog-data/";
-                    if(url.startsWith(api))return OnlineSources.catalog(url.substring(api.length()));
+                    String url=r.getUrl().toString(), api=BASE+"catalog-data/";
+                    if(url.startsWith(api)){
+                        String name=url.substring(api.length());
+                        return SpecialCatalog.accepts(name)?SpecialCatalog.load(name):OnlineSources.catalog(name);
+                    }
                 }
                 return super.shouldInterceptRequest(w,r);
             }
         });
     }
-    @Override void setupReader(){super.setupReader(); addImages(reader);}
-    @Override void setupArticle(){super.setupArticle(); addImages(article);}
+    @Override void setupReader(){super.setupReader();addImages(reader);}
+    @Override void setupArticle(){super.setupArticle();addImages(article);}
     private void addImages(WebView view){
         view.setWebViewClient(new Client(view.getWebViewClient()){
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
