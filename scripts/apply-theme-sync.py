@@ -2,20 +2,23 @@ from pathlib import Path
 root=Path('.')
 main=root/'app/src/main/java/cn/badwor/scip/MainActivity.java'
 s=main.read_text()
-# Keep one route helper; a prior patch inserted it twice.
-block='''    boolean terminalNavigation(WebView w,WebResourceRequest r){
-        if(!r.isForMainFrame()||!HOME.equals(w.getUrl()))return true;
-        Uri u=r.getUrl();String s=u.toString();
-        if(official(u))openReader(s,false);
-        else if("sciplocal://catalog/cn".equals(s)||"sciplocal://catalog/en".equals(s)){message("");show(catalog);catalog.loadUrl(s.endsWith("/cn")?CN:EN);}
-        else if("sciplocal://export/card".equals(s)&&r.hasGesture())exportCard();return true;
-    }
-
-'''
-first=s.find(block)
-if first>=0:
-    pos=s.find(block,first+len(block))
-    while pos>=0:
-        s=s[:pos]+s[pos+len(block):]
-        pos=s.find(block,first+len(block))
+# Remove duplicate Java helper declarations using balanced-brace scanning rather than exact whitespace matching.
+sig='    boolean terminalNavigation(WebView w,WebResourceRequest r){'
+positions=[]; start=0
+while True:
+    i=s.find(sig,start)
+    if i<0: break
+    positions.append(i); start=i+len(sig)
+for i in reversed(positions[1:]):
+    brace=s.find('{',i); depth=0; end=None
+    for j in range(brace,len(s)):
+        if s[j]=='{': depth+=1
+        elif s[j]=='}':
+            depth-=1
+            if depth==0:
+                end=j+1
+                while end<len(s) and s[end] in ' \t\r\n': end+=1
+                break
+    if end is None: raise SystemExit('Unbalanced terminalNavigation method')
+    s=s[:i]+s[end:]
 main.write_text(s)
