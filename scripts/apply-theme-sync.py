@@ -2,15 +2,20 @@ from pathlib import Path
 root=Path('.')
 main=root/'app/src/main/java/cn/badwor/scip/MainActivity.java'
 s=main.read_text()
-# Re-apply theme after the catalog page has actually completed its initial navigation.
-needle='''    void setupCatalog(){catalog.setWebViewClient(new WebViewClient(){
-        @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&isCatalog(r.getUrl().toString())?asset("catalog.html"):block();}
-        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){if(!r.isForMainFrame())return true;if(isCatalog(r.getUrl().toString()))return false;if(isCatalog(w.getUrl())&&official(r.getUrl()))openReader(r.getUrl().toString(),true);return true;}
-    });}'''
-replacement='''    void setupCatalog(){catalog.setWebViewClient(new WebViewClient(){
-        @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&isCatalog(r.getUrl().toString())?asset("catalog.html"):block();}
-        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){if(!r.isForMainFrame())return true;if(isCatalog(r.getUrl().toString()))return false;if(isCatalog(w.getUrl())&&official(r.getUrl()))openReader(r.getUrl().toString(),true);return true;}
-        @Override public void onPageFinished(WebView w,String url){if(isCatalog(url)&&w==catalog&&catalog.getVisibility()==View.VISIBLE)syncTheme();}
-    });}'''
-if 'if(isCatalog(url)&&w==catalog&&catalog.getVisibility()==View.VISIBLE)syncTheme();' not in s and needle in s:s=s.replace(needle,replacement)
+# Keep one route helper; a prior patch inserted it twice.
+block='''    boolean terminalNavigation(WebView w,WebResourceRequest r){
+        if(!r.isForMainFrame()||!HOME.equals(w.getUrl()))return true;
+        Uri u=r.getUrl();String s=u.toString();
+        if(official(u))openReader(s,false);
+        else if("sciplocal://catalog/cn".equals(s)||"sciplocal://catalog/en".equals(s)){message("");show(catalog);catalog.loadUrl(s.endsWith("/cn")?CN:EN);}
+        else if("sciplocal://export/card".equals(s)&&r.hasGesture())exportCard();return true;
+    }
+
+'''
+first=s.find(block)
+if first>=0:
+    pos=s.find(block,first+len(block))
+    while pos>=0:
+        s=s[:pos]+s[pos+len(block):]
+        pos=s.find(block,first+len(block))
 main.write_text(s)
