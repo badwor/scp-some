@@ -10,6 +10,7 @@ def replace(old, new):
         return
     s = s.replace(old, new, 1)
 
+replace("  }if(effect)play(effect);};\n", "\n")
 replace("  const home=document.getElementById('home'), desk=document.getElementById('desk'), main=document.querySelector('main');\n  if(!home||!desk||!main||document.getElementById('anomaly-lab'))return;", "  if(window.__scipAnomalyTest)return;\n  const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;\n  if(!main)return;")
 if '  if(window.__scipAnomalyTest)return;' not in s:
     s=s.replace("  'use strict';\n", "  'use strict';\n  if(window.__scipAnomalyTest)return;\n", 1)
@@ -32,7 +33,7 @@ replace("  const motion=()=>!reduced.matches&&document.body.classList.contains('
 replace("  const blocked=()=>document.hidden||home.hidden||desk.hidden||document.body.classList.contains('alert')||", "  const blocked=()=>document.hidden||document.body.classList.contains('alert')||")
 replace("  let current=null,closeToast=null;", "  let current=null,closeToast=null;\n  const trigger={disabled:false};")
 replace("if(typeof record==='function')record('异常效果测试 / '+label)", "if(typeof record==='function')record('随机异常事件 / '+label)")
-s=re.sub(r"\n\s*trigger\.onclick=.*?;", "", s, count=1)
+s=re.sub(r"\n\s*trigger\.onclick=.*?\n", "\n", s, count=1)
 insert = """  function scheduleRandom(){
     clearTimeout(scheduleRandom.timer);
     scheduleRandom.timer=setTimeout(()=>{
