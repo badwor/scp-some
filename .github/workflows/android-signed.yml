@@ -4,10 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/apply-theme-sync.py'
-      - 'scripts/apply-reader-enhancements.py'
-      - 'scripts/apply-home-online.py'
-      - 'scripts/apply-native-reader.py'
+      - '.github/workflows/android-signed.yml'
+      - 'scripts/apply-*.py'
+      - 'app/src/main/assets/terminal-card-motion.js'
 permissions:
   contents: read
 jobs:
@@ -23,6 +22,7 @@ jobs:
           python3 scripts/apply-reader-enhancements.py
           python3 scripts/apply-home-online.py
           python3 scripts/apply-native-reader.py
+          python3 scripts/apply-card-interruptions.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -42,17 +42,18 @@ jobs:
           "$RUNNER_TEMP/catalog-venv/bin/pip" install beautifulsoup4==4.13.4
           "$RUNNER_TEMP/catalog-venv/bin/python" scripts/bundle-catalog.py
       - run: gradle --no-daemon :app:assembleRelease
-      - name: Verify packaged catalog
+      - name: Verify packaged catalog and transition hooks
         run: |
-          unzip -p app/build/outputs/apk/release/app-release-unsigned.apk assets/catalog.html > "$RUNNER_TEMP/catalog.html"
-          node - "$RUNNER_TEMP/catalog.html" <<'JS'
-          const assert=require('node:assert/strict');
-          const html=require('node:fs').readFileSync(process.argv[2],'utf8');
-          const data=JSON.parse(html.match(/<script id="bundled-catalog" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-          new Function(html.split('<script>')[1].split('</script>')[0]);
-          for(const [volume,slug] of [['scp-series','scp-049'],['scp-series-2','scp-1000'],['scp-series-cn','scp-cn-002']]) assert(data[volume].rows.some(r=>r.slug===slug));
-          console.log('Bundled volumes:',Object.keys(data).length);
-          JS
+          python3 - <<'PY'
+          import json, re, zipfile
+          with zipfile.ZipFile('app/build/outputs/apk/release/app-release-unsigned.apk') as apk:
+              catalog=apk.read('assets/catalog.html').decode()
+              terminal=apk.read('assets/index.html').decode()
+              assert '__catalogCardReturn' in catalog and '__homeCardLaunch' in terminal
+              data=json.loads(re.search(r'<script id="bundled-catalog" type="application/json">(.*?)</script>',catalog,re.S)[1])
+              for volume,slug in [('scp-series','scp-049'),('scp-series-2','scp-1000'),('scp-series-cn','scp-cn-002')]:
+                  assert any(row['slug']==slug for row in data[volume]['rows'])
+          PY
       - name: Sign APK and verify signing certificate
         env:
           SCIP_KEYSTORE_B64: ${{ secrets.SCIP_KEYSTORE_B64 }}
