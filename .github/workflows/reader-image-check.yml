@@ -10,59 +10,35 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Inspect image response and reproduce reader embedding
-        run: |
-          set -eu
-          img='https://scp-wiki.wdfiles.com/local--files/scp-049/049_1_ntsc.png'
-          curl -sSL --proto '=https' --proto-redir '=https' --max-time 20 -D /tmp/headers -o /tmp/file "$img" || true
-          grep -iE '^(HTTP/|content-type:|cross-origin-resource-policy:|location:)' /tmp/headers || true
-          if [ -f /tmp/file ]; then file -b /tmp/file; fi
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('app/src/main/assets/reader-mode.js').read_text()
-          Path('/tmp/reader-check.js').write_text('const image='+repr('https://scp-wiki.wdfiles.com/local--files/scp-049/049_1_ntsc.png')+';\n'+ '''
-          const { chromium } = require('playwright');
-          (async()=>{
-            const browser=await chromium.launch({channel:'chrome',headless:true});
-            try {
-              const p=await browser.newPage({ viewport:{width:390,height:780}, isMobile:true, deviceScaleFactor:2, hasTouch:true });
-              p.on('requestfailed',r=>{if(r.resourceType()==='image')console.log('IMAGE_FAILED',r.url(),r.failure().errorText);});
-              p.on('response',r=>{if(r.request().resourceType()==='image'&&r.url().includes('/scp-049/'))console.log('IMAGE_HTTP',r.status(),r.url(),r.headers()['cross-origin-resource-policy']||'');});
-              let result=null;
-              try{
-                await p.goto('https://scp-wiki-cn.wikidot.com/scp-049',{waitUntil:'domcontentloaded',timeout:35000});
-                result=await p.evaluate(EXTRACT);
-                if(result)console.log('EXTRACT_HAS_EXACT_URL',result.html.includes(image));else console.log('EXTRACT_EMPTY');
-              }catch(e){console.log('SOURCE_CHECK_FAILED',e.message);}
-              const html=(result?.html||'')+'<img id="diagnostic" referrerpolicy="no-referrer" src="'+image+'">';
-              await p.route('https://appassets.androidplatform.net/reading/check.html',r=>r.fulfill({status:200,headers:{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; img-src https:"},body:html}));
-              await p.goto('https://appassets.androidplatform.net/reading/check.html',{waitUntil:'domcontentloaded'});
-              try{await p.waitForFunction(()=>document.querySelector('#diagnostic').complete,{},{timeout:15000});}catch(_){}
-              console.log('EMBED',await p.locator('#diagnostic').evaluate(i=>({complete:i.complete,width:i.naturalWidth,src:i.currentSrc})));
-            }finally{await browser.close();}
-          })().catch(e=>{console.error(e);process.exitCode=1;});
-          '''.replace('EXTRACT',repr(s),1) if False else 'const image='+repr('https://scp-wiki.wdfiles.com/local--files/scp-049/049_1_ntsc.png')+';\nconst EXTRACT='+__import__('json').dumps(s)+';\n'+ '''
-          const { chromium } = require('playwright');
-          (async()=>{
-            const browser=await chromium.launch({channel:'chrome',headless:true});
-            try {
-              const p=await browser.newPage({ viewport:{width:390,height:780}, isMobile:true, deviceScaleFactor:2, hasTouch:true });
-              p.on('requestfailed',r=>{if(r.resourceType()==='image'&&r.url().includes('/scp-049/'))console.log('IMAGE_FAILED',r.url(),r.failure().errorText);});
-              let result=null;
-              try{
-                await p.goto('https://scp-wiki-cn.wikidot.com/scp-049',{waitUntil:'domcontentloaded',timeout:35000});
-                result=await p.evaluate(EXTRACT);
-                console.log('EXTRACT_HAS_EXACT_URL',!!result&&result.html.includes(image));
-              }catch(e){console.log('SOURCE_CHECK_FAILED',e.message);}
-              const html=(result?.html||'')+'<img id="diagnostic" referrerpolicy="no-referrer" src="'+image+'">';
-              await p.route('https://appassets.androidplatform.net/reading/check.html',r=>r.fulfill({status:200,headers:{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; img-src https:"},body:html}));
-              await p.goto('https://appassets.androidplatform.net/reading/check.html',{waitUntil:'domcontentloaded'});
-              try{await p.waitForFunction(()=>document.querySelector('#diagnostic').complete,{},{timeout:15000});}catch(_){}
-              console.log('EMBED',await p.locator('#diagnostic').evaluate(i=>({complete:i.complete,width:i.naturalWidth,src:i.currentSrc})));
-            }finally{await browser.close();}
-          })().catch(e=>{console.error(e);process.exitCode=1;});
-          ''')
-          PY
-          cd /tmp
+      - run: |
           npm install --no-save playwright@1.51.1
-          node reader-check.js
+          node <<'JS'
+          const { chromium }=require('playwright');
+          const fs=require('node:fs');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome'});
+            try {
+              const p=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
+              const image='https://scp-wiki.wdfiles.com/local--files/scp-049/049_1_ntsc.png';
+              p.on('requestfailed',r=>{if(r.url().includes('049_'))console.log('FAILED',r.url(),r.failure()?.errorText);});
+              p.on('response',r=>{if(r.url().includes('049_'))console.log('HTTP',r.status(),r.url(),r.headers()['content-type']);});
+              await p.goto('https://scp-wiki-cn.wikidot.com/scp-049',{waitUntil:'domcontentloaded',timeout:35000});
+              const data=await p.evaluate(fs.readFileSync('app/src/main/assets/reader-mode.js','utf8'));
+              if(!data)throw Error('No reading copy');
+              const base='https://appassets.androidplatform.net/reading/check.html';
+              const html=fs.readFileSync('app/src/main/assets/reader-page.html','utf8').replace('{{BODY}}',()=>data.html);
+              await p.route(base,r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}));
+              await p.goto(base,{waitUntil:'domcontentloaded'});
+              console.log('EXTRACTED',await p.locator('article img').evaluateAll(list=>list.slice(0,20).map(i=>({src:i.getAttribute('src'),set:i.getAttribute('srcset'),link:i.closest('a')?.href}))));
+              const matching=p.locator('article img').filter({visible:true});
+              const outcome=await p.evaluate(async target=>{
+                const imgs=[...document.querySelectorAll('article img')].filter(i=>i.src===target||i.closest('a')?.href===target);
+                const direct=new Image();direct.referrerPolicy='no-referrer';document.body.prepend(direct);direct.src=target;
+                async function load(i){i.scrollIntoView();return await Promise.race([i.decode().then(()=>({width:i.naturalWidth,src:i.currentSrc}),e=>({error:e.message,src:i.currentSrc,markup:i.outerHTML})),new Promise(r=>setTimeout(()=>r({timeout:true,markup:i.outerHTML}),12000))]);}
+                return {actual:await Promise.all(imgs.map(load)),direct:await load(direct)};
+              },image);
+              console.log('RESULT',JSON.stringify(outcome));
+              if(!outcome.actual.some(x=>x.width>0))process.exitCode=1;
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
