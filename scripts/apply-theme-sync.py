@@ -21,5 +21,4 @@ for i in reversed(positions[1:]):
     if end is None: raise SystemExit('Unbalanced terminalNavigation method')
     s=s[:i]+s[end:]
 main.write_text(s)
-# Keep a monotonic release number; original packaged terminal remains the launcher for exact layout and animations.
-g=root/'app/build.gradle'; t=g.read_text().replace('versionCode 121','versionCode 122').replace("versionName '0.9.31'","versionName '0.9.32'"); g.write_text(t)
+g=root/'app/build.gradle'; t=g.read_text().replace('versionCode 122','versionCode 123').replace("versionName '0.9.32'","versionName '0.9.33'"); g.write_text(t)
