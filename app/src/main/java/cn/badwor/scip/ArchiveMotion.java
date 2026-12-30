@@ -48,8 +48,8 @@ final class ArchiveMotion extends LinearLayout {
     void applyTheme(int bg,int color,int edge,boolean alert){setBackgroundColor(bg);ink=color;word.setTextColor(color);progress.setProgressTintList(ColorStateList.valueOf(color));icon.invalidate();}
     void start(){
         cancel();began=SystemClock.uptimeMillis();open=false;word.setText("LOCK");tint(INK);setContentDescription("权限调取中，点击跳过动画");
-        setVisibility(VISIBLE);bringToFront();box.setScaleX(1.18f);box.setScaleY(1.18f);box.setAlpha(.24f);progress.setProgress(3);blur(dp(7));
-        anim=ValueAnimator.ofFloat(0,1);anim.setDuration(300);anim.setInterpolator(new DecelerateInterpolator());anim.addUpdateListener(a->{float f=(float)a.getAnimatedValue();box.setAlpha(.24f+.76f*f);box.setScaleX(1.18f-.18f*f);box.setScaleY(1.18f-.18f*f);blur(dp(7)*(1-f));});anim.start();
+        setVisibility(VISIBLE);bringToFront();box.setScaleX(.78f);box.setScaleY(.78f);box.setAlpha(.24f);progress.setProgress(3);blur(dp(7));
+        anim=ValueAnimator.ofFloat(0,1);anim.setDuration(300);anim.setInterpolator(new DecelerateInterpolator());anim.addUpdateListener(a->{float f=(float)a.getAnimatedValue();box.setAlpha(.24f+.76f*f);box.setScaleX(.78f+.22f*f);box.setScaleY(.78f+.22f*f);blur(dp(7)*(1-f));});anim.start();
     }
     boolean active(){return getVisibility()==VISIBLE;}
     void loading(int p){if(active()&&!finishing)progress.setProgress(Math.max(progress.getProgress(),Math.min(88,p*88/100)),true);}

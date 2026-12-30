@@ -296,11 +296,21 @@ void setupTerminal(){
     void fail(String text){failed=true;ready=false;cancelArticle();stopMotion();bar.setVisibility(View.GONE);if(reader.getVisibility()==View.VISIBLE)message("中文分部加载失败："+text+"。可重试或打开浏览器。");}
     void openReader(String url,boolean catalogSource){syncTheme();lastUrl=url;fromCatalog=catalogSource;resetHistory=true;ready=false;failed=false;session++;startMotion(url);cancelArticle();show(reader);message("");reader.loadUrl(url);}
     void closeReader(){session++;ready=false;lastUrl=null;cancelArticle();stopMotion();show(terminal);reader.stopLoading();message("");terminal.requestFocus();terminal.evaluateJavascript("if(window.__homeCardReturn)window.__homeCardReturn()",null);}
-    void readerBack(){stopMotion();if(catalog.getVisibility()==View.VISIBLE){closeReader();return;}if(!resetHistory&&reader.canGoBack()){session++;cancelArticle();show(reader);reader.goBack();}else if(fromCatalog){session++;ready=false;lastUrl=null;cancelArticle();show(catalog);reader.stopLoading();message("");}else closeReader();}
+    void readerBack(){
+        stopMotion();
+        if(article.getVisibility()==View.VISIBLE||extracting){cancelArticle();show(reader);message("");return;}
+        if(catalog.getVisibility()==View.VISIBLE){closeReader();return;}
+        if(!resetHistory&&reader.canGoBack()){session++;cancelArticle();show(reader);reader.goBack();}
+        else if(fromCatalog){session++;ready=false;lastUrl=null;cancelArticle();show(catalog);reader.stopLoading();message("");}
+        else closeReader();
+    }
     @Override public void onBackPressed(){
         if(currentMenu!=null){currentMenu.window.dismiss();return;}
         if(lock.active()||curtain.getVisibility()==View.VISIBLE){stopMotion();return;}
-        if(terminal.getVisibility()!=View.VISIBLE){readerBack();return;}
+        if(terminal.getVisibility()!=View.VISIBLE){
+            if(article.getVisibility()==View.VISIBLE||extracting){cancelArticle();show(reader);message("");return;}
+            readerBack();return;
+        }
         terminal.evaluateJavascript("(()=>{if(!$('boot').hidden){$('skip').click();return true}if($('drawer').open){$('close').click();return true}const b=document.querySelector('#desk:not([hidden]) > section:not([hidden]) .back');if(b){b.click();return true}return false})()",v->{if(!"true".equals(v))moveTaskToBack(true);});
     }
     void exportCard(){
