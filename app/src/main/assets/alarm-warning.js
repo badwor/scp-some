@@ -6,8 +6,7 @@
   style.textContent=`
     .alarm-live-lights{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none}
     .alarm-light-mask{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    .alarm-live-light{position:absolute;top:var(--lamp-y);width:14px;height:22px;transform:translateY(-50%);border:1px solid #ffd4cc;border-radius:5px;background:#ffb0a3;box-shadow:0 0 8px #ff9b8e,0 0 23px #f54}
-    .alarm-live-light[data-side=left]{left:5px}.alarm-live-light[data-side=right]{right:5px}
+    /* The six emitters are represented only by their broad light pools; no lamp icons or blinking. */
     .alarm-warning{position:fixed;inset:0;z-index:30;display:grid;place-items:center;overflow:hidden;touch-action:none;color:#ff998a}
     .alarm-warning__core{z-index:1;display:grid;justify-items:stretch;gap:12px;text-align:center;opacity:0;filter:blur(16px)}
     .alarm-warning__word{font:800 clamp(24px,15vw,138px)/1 monospace;letter-spacing:.055em;white-space:nowrap}
@@ -21,7 +20,6 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const lampRows=[.17,.50,.83], sides=['left','right'];
   let running=false,liveLayer=null,liveCanvas=null,liveContext=null;
-
   function makeMask(){const canvas=document.createElement('canvas');canvas.className='alarm-light-mask';canvas.setAttribute('aria-hidden','true');return canvas;}
   function lightMask(canvas,ctx,w,h,dark,light){
     if(!ctx||!w||!h)return;
@@ -29,31 +27,28 @@
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle=`rgba(0,0,0,${dark})`;ctx.fillRect(0,0,w,h);
     if(!light)return;
-    // Remove shade first so covered content retains its actual contrast.
     function pools(composite,stops){
       ctx.globalCompositeOperation=composite;ctx.globalAlpha=light;
       lampRows.forEach(y=>sides.forEach(side=>{
-        ctx.save();ctx.translate(w*(side==='left'?.18:.82),h*y);
-        ctx.scale(w*.36,Math.min(h*.19,w*.32));
+        const stagger=side==='left'?-h*.055:h*.055;
+        ctx.save();ctx.translate(w*(side==='left'?.15:.85),h*y+stagger);
+        ctx.scale(w*.46,Math.min(h*.27,w*.40));
         const glow=ctx.createRadialGradient(0,0,0,0,0,1);
         stops.forEach(([offset,color])=>glow.addColorStop(offset,color));
         ctx.fillStyle=glow;ctx.fillRect(-1,-1,2,2);ctx.restore();
       }));
     }
-    pools('destination-out',[[0,'#000'],[.34,'#000e'],[.68,'#0007'],[1,'#0000']]);
-    // A thin wash of red gives the revealed content a soft halo, without tinting the shadows.
-    pools('source-over',[[0,'#ff897522'],[.4,'#ff55451b'],[.73,'#ff55450c'],[1,'#ff554500']]);
+    // Broad cutouts reveal content under the dark alarm veil; a larger soft wash gives the edges a visible glow.
+    pools('destination-out',[[0,'#000'],[.30,'#000f'],[.62,'#000a'],[.88,'#0004'],[1,'#0000']]);
+    pools('source-over',[[0,'#ffc1ad55'],[.26,'#ff9a8050'],[.58,'#ff66502e'],[.86,'#ff554518'],[1,'#ff554500']]);
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }
-  function repaintLive(){if(liveLayer)lightMask(liveCanvas,liveContext,liveLayer.clientWidth,liveLayer.clientHeight,.60,1);}
+  function repaintLive(){if(liveLayer)lightMask(liveCanvas,liveContext,liveLayer.clientWidth,liveLayer.clientHeight,.72,1);}
   function setLiveLights(on){
     if(!on){window.removeEventListener('resize',repaintLive);liveLayer?.remove();liveLayer=liveCanvas=liveContext=null;return;}
     if(liveLayer)return;
     liveLayer=document.createElement('div');liveLayer.className='alarm-live-lights';liveLayer.setAttribute('aria-hidden','true');
     liveCanvas=makeMask();liveContext=liveCanvas.getContext('2d');liveLayer.append(liveCanvas);
-    lampRows.forEach(y=>sides.forEach(side=>{
-      const lamp=document.createElement('i');lamp.className='alarm-live-light';lamp.dataset.side=side;lamp.style.setProperty('--lamp-y',(y*100)+'%');liveLayer.append(lamp);
-    }));
     document.body.append(liveLayer);window.addEventListener('resize',repaintLive);repaintLive();
   }
   const originalAlarm=alarm;
