@@ -4,6 +4,6 @@ p=Path('app/src/main/assets/anomaly-events.js')
 subprocess.run(['node','--check',str(p)],check=True)
 subprocess.run(['python3','scripts/check-anomaly-browser.py'],check=True)
 g=Path('app/build.gradle');s=g.read_text(encoding='utf-8')
-s=s.replace('versionCode 157\n','versionCode 158\n').replace("versionName '0.9.67'","versionName '0.9.68'")
+s=s.replace('versionCode 156\n','versionCode 158\n').replace("versionName '0.9.66'","versionName '0.9.68'")
 assert 'versionCode 158\n' in s and "versionName '0.9.68'" in s
 g.write_text(s,encoding='utf-8')
