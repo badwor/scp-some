@@ -7,6 +7,7 @@ on:
       - 'scripts/apply-theme-sync.py'
       - 'scripts/apply-reader-enhancements.py'
       - 'scripts/apply-home-online.py'
+      - 'scripts/apply-native-reader.py'
 permissions:
   contents: read
 jobs:
@@ -21,6 +22,7 @@ jobs:
           python3 scripts/apply-theme-sync.py
           python3 scripts/apply-reader-enhancements.py
           python3 scripts/apply-home-online.py
+          python3 scripts/apply-native-reader.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
