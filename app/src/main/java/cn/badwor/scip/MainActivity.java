@@ -78,8 +78,8 @@ public class MainActivity extends Activity {
             new Thread(()->{
                 String[] pool={"scp-049","scp-173","scp-682","scp-3008","scp-cn-054"};
                 String random=pool[ThreadLocalRandom.current().nextInt(pool.length)];
-                JSONObject featured=OnlineSources.homeArticle("scp-173");
-                JSONObject excerpt=OnlineSources.homeArticle(random);
+                JSONObject featured=OnlineSources.homeArticle("scp-173",false);
+                JSONObject excerpt=OnlineSources.homeArticle(random,true);
                 runOnUiThread(()->{if(terminal==null)return;terminal.evaluateJavascript("window.__onlineHomeApply("+featured.toString()+","+excerpt.toString()+")",null);});
             }).start();
         }

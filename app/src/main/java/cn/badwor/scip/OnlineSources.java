@@ -11,6 +11,7 @@ import javax.net.ssl.HttpsURLConnection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
 import org.json.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 final class OnlineSources {
     private static final String WIKI="scp-wiki-cn.wikidot.com";
