@@ -1,7 +1,11 @@
 from pathlib import Path
-
-g=Path('app/build.gradle')
-s=g.read_text(encoding='utf-8')
-s=s.replace('versionCode 141','versionCode 142').replace("versionName '0.9.51'","versionName '0.9.52'")
-assert 'versionCode 142' in s and "versionName '0.9.52'" in s
-g.write_text(s,encoding='utf-8')
+p=Path('app/build.gradle')
+s=p.read_text(encoding='utf-8')
+if 'versionCode 143' not in s:
+    for n in range(138,143):
+        s=s.replace(f'versionCode {n}', 'versionCode 143')
+    for minor in range(48,53):
+        s=s.replace(f"versionName '0.9.{minor}'", "versionName '0.9.53'")
+if 'versionCode 143' not in s or "versionName '0.9.53'" not in s:
+    raise SystemExit('Could not set map release version')
+p.write_text(s,encoding='utf-8')
