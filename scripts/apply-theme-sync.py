@@ -67,6 +67,9 @@ subprocess.run(['node','--check',str(p)],check=True)
 subprocess.run(['python3','scripts/check-anomaly-browser.py'],check=True)
 
 g = Path('app/build.gradle')
-gs = g.read_text(encoding='utf-8').replace('versionCode 149\n','versionCode 150\n').replace("versionName '0.9.59'","versionName '0.9.60'")
+gs = g.read_text(encoding='utf-8')
+gs=gs.replace('        File readingOut=new File(out.parentFile,\'reader-page.html\')\n        String reading=readerPage.getText(\'UTF-8\')\n        reading=reading.replace(\'</body>\',\'<script>\'+anomalyEvents.getText(\'UTF-8\')+\'</script></body>\')\n        readingOut.setText(reading,\'UTF-8\')\n','')
+gs=gs.replace('versionCode 149\n','versionCode 150\n').replace("versionName '0.9.59'","versionName '0.9.60'")
 assert 'versionCode 150\n' in gs and "versionName '0.9.60'" in gs
+assert 'File readingOut=' not in gs
 g.write_text(gs,encoding='utf-8')
