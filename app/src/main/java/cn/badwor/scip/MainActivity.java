@@ -77,6 +77,10 @@ public class MainActivity extends Activity {
 
     final class HomeOnlineBridge {
         @JavascriptInterface public void refresh(){prefetchHomeOnline();}
+        @JavascriptInterface public void open(String url,String cardId){
+            if(url==null||!official(Uri.parse(url)))return;
+            runOnUiThread(()->terminal.evaluateJavascript("window.__homeCardOpen('"+cardId.replace("'","")+"')",v->area.postDelayed(()->openReader(url,false),520)));
+        }
     }
     void prefetchHomeOnline(){
         if(homeFetchRunning)return;
@@ -291,7 +295,7 @@ void setupTerminal(){
     void articleFailure(String text){cancelArticle();stopMotion();show(reader);message(text);}
     void fail(String text){failed=true;ready=false;cancelArticle();stopMotion();bar.setVisibility(View.GONE);if(reader.getVisibility()==View.VISIBLE)message("中文分部加载失败："+text+"。可重试或打开浏览器。");}
     void openReader(String url,boolean catalogSource){syncTheme();lastUrl=url;fromCatalog=catalogSource;resetHistory=true;ready=false;failed=false;session++;startMotion(url);cancelArticle();show(reader);message("");reader.loadUrl(url);}
-    void closeReader(){session++;ready=false;lastUrl=null;cancelArticle();stopMotion();show(terminal);reader.stopLoading();message("");terminal.requestFocus();}
+    void closeReader(){session++;ready=false;lastUrl=null;cancelArticle();stopMotion();show(terminal);reader.stopLoading();message("");terminal.requestFocus();terminal.evaluateJavascript("if(window.__homeCardReturn)window.__homeCardReturn()",null);}
     void readerBack(){stopMotion();if(catalog.getVisibility()==View.VISIBLE){closeReader();return;}if(!resetHistory&&reader.canGoBack()){session++;cancelArticle();show(reader);reader.goBack();}else if(fromCatalog){session++;ready=false;lastUrl=null;cancelArticle();show(catalog);reader.stopLoading();message("");}else closeReader();}
     @Override public void onBackPressed(){
         if(currentMenu!=null){currentMenu.window.dismiss();return;}

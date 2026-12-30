@@ -154,6 +154,8 @@
     },240000+Math.floor(Math.random()*120000));
   }
   scheduleRandom();
+  function scheduleRandom(){clearTimeout(scheduleRandom.timer);scheduleRandom.timer=setTimeout(()=>{if(!blocked()&&!current)play(effects[Math.floor(Math.random()*effects.length)]);scheduleRandom();},240000+Math.floor(Math.random()*120000));}
+  scheduleRandom();
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();dismissToast();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){cancel();dismissToast();}});
   const observer=new MutationObserver(()=>{if(blocked()){cancel();dismissToast();}else if(current&&!motion())cancel();});
