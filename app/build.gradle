@@ -1,45 +1,16 @@
 plugins { id 'com.android.application' version '8.7.3' }
-android {
-    namespace 'cn.badwor.scip'
-    compileSdk 35
-    defaultConfig {
-        applicationId 'cn.badwor.scip'
-        minSdk 26
-        targetSdk 35
-        versionCode 101
-        versionName '0.9.11'
-    }
-    buildTypes { release { applicationIdSuffix '.release' } }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-    sourceSets.main.assets.srcDir layout.buildDirectory.dir('terminalAssets')
+android { namespace 'cn.badwor.scip'; compileSdk 35
+ defaultConfig { applicationId 'cn.badwor.scip'; minSdk 26; targetSdk 35; versionCode 101; versionName '0.9.11' }
+ buildTypes { release { applicationIdSuffix '.release' } }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ sourceSets.main.assets.srcDirs 'src/main/assets', layout.buildDirectory.dir('terminalAssets')
 }
-def terminal = rootProject.file('index.html')
-def output = layout.buildDirectory.file('terminalAssets/index.html')
-def buildLabel = android.defaultConfig.versionName
-tasks.register('prepareTerminal') {
-    inputs.file terminal
-    inputs.file file('build.gradle')
-    outputs.file output
-    doLast {
-        String html = terminal.getText('UTF-8')
-        int start = html.indexOf('function mountWiki(')
-        int end = html.indexOf("\$('wikiHome').onclick", start)
-        if (start < 0 || end <= start) throw new GradleException('Missing web reader hooks')
-        html = html.substring(0,start) + '''function openWiki(slug,label){
- if(!/^[a-z0-9-]*$/.test(slug))return;
- stopPrint();$('number').blur();record('请求中文分部 / '+label);location.assign(wiki+slug);
+def terminal=rootProject.file('index.html'),output=layout.buildDirectory.file('terminalAssets/index.html'),buildLabel=android.defaultConfig.versionName
+tasks.register('prepareTerminal'){inputs.file terminal;inputs.file file('build.gradle');outputs.file output;doLast{String html=terminal.getText('UTF-8');int start=html.indexOf('function mountWiki('),end=html.indexOf("\\$('wikiHome').onclick",start);if(start<0||end<=start)throw new GradleException('Missing web reader hooks');html=html.substring(0,start)+'''function openWiki(slug,label){
+ if(slug==='catalog-local'){location.assign('sciplocal://catalog');return;}
+ if(!/^[a-z0-9-]*$/.test(slug))return;stopPrint();$('number').blur();record('请求中文分部 / '+label);location.assign(wiki+slug);
 }
 $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/card')};
-''' + html.substring(end)
-        html = html.replace('BUILD 0.9.7','BUILD '+buildLabel+' / APK').replace('0,0,224,224','0,0,512,512').replace("el('span','read','阅读全文 →','read')", "el('span','阅读全文 →','read')")
-        if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
-        File out=output.get().asFile
-        out.parentFile.mkdirs()
-        out.setText(html,'UTF-8')
-    }
-}
-tasks.named('preBuild').configure { dependsOn 'prepareTerminal' }
-tasks.matching { it.name.startsWith('merge') && it.name.endsWith('Assets') }.configureEach { dependsOn 'prepareTerminal' }
+'''+html.substring(end);html=html.replace('BUILD 0.9.7','BUILD '+buildLabel+' / APK').replace('0,0,224,224','0,0,512,512');if(html.contains("createElement('iframe')"))throw new GradleException('Unexpected iframe');File out=output.get().asFile;out.parentFile.mkdirs();out.setText(html,'UTF-8')}}
+tasks.named('preBuild').configure{dependsOn 'prepareTerminal'}
+tasks.matching{it.name.startsWith('merge')&&it.name.endsWith('Assets')}.configureEach{dependsOn 'prepareTerminal'}
