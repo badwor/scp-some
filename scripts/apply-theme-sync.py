@@ -1,6 +1,5 @@
 from pathlib import Path
 root=Path('.')
-# Keep the stable Java route helper unique (previous automated migration duplicated it once).
 main=root/'app/src/main/java/cn/badwor/scip/MainActivity.java'
 s=main.read_text()
 sig='    boolean terminalNavigation(WebView w,WebResourceRequest r){'
@@ -17,7 +16,7 @@ for i in reversed(positions[1:]):
             depth-=1
             if depth==0:
                 end=j+1
-                while end<len(s) and s[end] in ' \\t\\r\\n': end+=1
+                while end<len(s) and s[end] in ' \t\r\n': end+=1
                 break
     if end is None: raise SystemExit('Unbalanced terminalNavigation method')
     s=s[:i]+s[end:]
@@ -25,57 +24,33 @@ main.write_text(s)
 
 p=root/'app/src/main/java/cn/badwor/scip/NativeHomeActivity.java'
 t=p.read_text()
-# Restore original placement/order of signal labels and use real blur, not merely a glow shadow.
-def replace_method(src, signature, replacement):
-    i=src.index(signature); brace=src.index('{',i); depth=0
-    for j in range(brace,len(src)):
-        if src[j]=='{': depth+=1
-        elif src[j]=='}':
+# Small, source-level corrections for the native first-party screens.
+if 'import java.util.List;' not in t:t=t.replace('import java.util.Locale;','import java.util.Locale;\nimport java.util.List;')
+if 'volumeSource' not in t:t=t.replace('archiveKind="en",selectedVolume="scp-series"','archiveKind="en",volumeSource="en",selectedVolume="scp-series"')
+if 'private Button navButton;' not in t:t=t.replace('private LinearLayout main,content,drawerPanel;','private LinearLayout main,content,drawerPanel;private Button navButton;')
+old='Button menu=plain("☰",24);menu.setOnClickListener(v->openDrawer());h.addView(menu,new LinearLayout.LayoutParams(dp(44),dp(48)));'
+new='navButton=plain("☰",24);navButton.setVisibility(View.GONE);navButton.setOnClickListener(v->openDrawer());h.addView(navButton,new LinearLayout.LayoutParams(dp(44),dp(48)));'
+t=t.replace(old,new)
+t=t.replace('private void showGate(){current="gate";clear();','private void showGate(){current="gate";if(navButton!=null)navButton.setVisibility(View.GONE);clear();')
+t=t.replace('private void showHome(boolean code){current="home";clear();','private void showHome(boolean code){current="home";if(navButton!=null)navButton.setVisibility(View.VISIBLE);clear();')
+t=t.replace('back.setOnClickListener(v->showHome(false));content.addView(back);String title=', 'back.setOnClickListener(v->{if("volume".equals(kind))showArchive(volumeSource);else if("en".equals(kind)||"cn".equals(kind))showArchive("library");else showHome(false);});content.addView(back);String title=',1)
+t=t.replace('else if("en".equals(kind)||"cn".equals(kind)){archiveKind=kind;int max=', 'else if("en".equals(kind)||"cn".equals(kind)){archiveKind=kind;volumeSource=kind;int max=',1)
+# Animate each native screen row from invisible, matching the original terminal's sequential reveal.
+sig2=' private void animateRows(ViewGroup g,long start,long step){'
+if sig2 in t:
+    i=t.index(sig2);brace=t.index('{',i);depth=0
+    for j in range(brace,len(t)):
+        if t[j]=='{':depth+=1
+        elif t[j]=='}':
             depth-=1
-            if depth==0:return src[:i]+replacement+src[j+1:]
-    raise SystemExit('Unbalanced method '+signature)
-code='''    private void codeTransition(){
-        if(!motion){animateRows(content,35,36);return;}
-        overlay=new FrameLayout(this);overlay.setBackgroundColor(bg());overlay.setClickable(true);root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
-        TextView title=text("│  SCP CODE  │",27,ink());title.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);title.setGravity(Gravity.CENTER);overlay.addView(title,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout signal=new LinearLayout(this);signal.setOrientation(LinearLayout.VERTICAL);signal.setGravity(Gravity.CENTER_HORIZONTAL);signal.setPadding(dp(8),0,dp(8),0);
-        TextView station=text("SCiP-NET / CN-07",11,muted());station.setTypeface(Typeface.MONOSPACE);station.setLetterSpacing(.12f);station.setGravity(Gravity.CENTER);
-        TextView caption=text(alert?"演练中 · B 区封锁":"欢迎接入 · 研究员 07",12,muted());caption.setTypeface(Typeface.MONOSPACE);caption.setGravity(Gravity.CENTER);
-        signal.addView(station,new LinearLayout.LayoutParams(-1,0,1));signal.addView(caption,new LinearLayout.LayoutParams(-1,0,1));
-        FrameLayout.LayoutParams signalLp=new FrameLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels-dp(48),dp(350)),dp(142),Gravity.CENTER);overlay.addView(signal,signalLp);
-        title.setScaleX(1.25f);title.setScaleY(1.25f);title.setAlpha(.56f);blurText(title,dp(8));
-        signal.setAlpha(0f);ValueAnimator anim=ValueAnimator.ofFloat(0f,1f);anim.setDuration(1350);anim.addUpdateListener(a->{float x=(float)a.getAnimatedValue();if(x<.37f){float f=x/.37f;title.setScaleX(1.25f-.25f*f);title.setScaleY(1.25f-.25f*f);title.setAlpha(.56f+.44f*f);blurText(title,dp(8)*(1-f));signal.setAlpha(Math.max(0,Math.min(1,(x-.10f)/.21f)));}else if(x<.66f){title.setScaleX(1f);title.setScaleY(1f);title.setAlpha(1f);blurText(title,0);signal.setAlpha(1f);}else{float f=(x-.66f)/.34f;title.setScaleX(1f-.38f*f);title.setScaleY(1f-.38f*f);title.setAlpha(1f-f);blurText(title,dp(10)*f);signal.setAlpha(Math.max(0,1-f));}});anim.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator a){if(overlay!=null){root.removeView(overlay);overlay=null;}animateRows(content,34,35);}});overlay.setOnClickListener(v->anim.end());anim.start();
-    }
-    private void blurText(View view,float radius){
-        if(android.os.Build.VERSION.SDK_INT>=31){view.setRenderEffect(radius>.2f?android.graphics.RenderEffect.createBlurEffect(radius,radius,android.graphics.Shader.TileMode.CLAMP):null);return;}
-        android.graphics.Paint layer=new android.graphics.Paint(3);if(radius>.2f)layer.setMaskFilter(new android.graphics.BlurMaskFilter(radius,android.graphics.BlurMaskFilter.Blur.NORMAL));view.setLayerType(View.LAYER_TYPE_SOFTWARE,layer);view.setLayerPaint(layer);
-    }
-'''
-t=replace_method(t,'    private void codeTransition(){',code)
-# Add a rotating broad red sweep, warning light and corner vignette over the whole terminal during drills.
-old='''        if(alert){TextView warning=text("▲ 演练中 / 模拟收容失效，请撤离 B 区",13,ink());warning.setPadding(dp(10),dp(10),dp(10),dp(10));warning.setBackgroundColor(0x18ffffff);content.addView(warning,0);}
-        if(code)codeTransition();else animateRows(content,30,42);'''
-new='''        if(alert){TextView warning=text("▲ 演练中 / 模拟收容失效，请撤离 B 区",13,ink());warning.setPadding(dp(10),dp(10),dp(10),dp(10));warning.setBackgroundColor(0x18ffffff);content.addView(warning,0);root.addView(new AlarmLayer(),new FrameLayout.LayoutParams(-1,-1));}
-        if(code)codeTransition();else animateRows(content,30,42);'''
-if old not in t: raise SystemExit('home alarm insertion point missing')
-t=t.replace(old,new,1)
-# Insert the alert drawing view before settings; its view is click-through and redraws at a restrained 6-second rotation.
-marker='    private void showSettings(){'
-alarm='''    private final class AlarmLayer extends View {
-        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        AlarmLayer(){super(NativeHomeActivity.this);setClickable(false);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
-        @Override protected void onDraw(Canvas canvas){
-            super.onDraw(canvas);float w=getWidth(),h=getHeight(),cx=w*.5f,cy=h*.5f;float reach=(float)Math.hypot(w,h);int[] shade={0x00000000,0x12000000,0x65000000,0xbb000000};float[] stops={0f,.48f,.78f,1f};
-            paint.setShader(new android.graphics.RadialGradient(cx,cy,reach,shade,stops,android.graphics.Shader.TileMode.CLAMP));canvas.drawRect(0,0,w,h,paint);paint.setShader(null);
-            float bx=w-dp(35),by=dp(83);float angle=(android.os.SystemClock.elapsedRealtime()%6000L)*.06f+104f;canvas.save();canvas.translate(bx,by);canvas.rotate(angle);
-            paint.setShader(new android.graphics.RadialGradient(0,0,reach,new int[]{0x31ff4f43,0x20ff4438,0x00ff4438},new float[]{0f,.55f,1f},android.graphics.Shader.TileMode.CLAMP));
-            Path beam=new Path();beam.moveTo(0,0);beam.lineTo(reach,(float)(-Math.tan(Math.toRadians(22))*reach));beam.lineTo(reach,(float)(Math.tan(Math.toRadians(22))*reach));beam.close();canvas.drawPath(beam,paint);paint.setShader(null);
-            paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1));paint.setColor(0xbfff746b);canvas.drawCircle(0,0,dp(15),paint);paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xffff655a);canvas.drawCircle(0,0,dp(5),paint);paint.setColor(0x55ff655a);canvas.drawCircle(0,0,dp(10),paint);canvas.restore();postInvalidateDelayed(50);
-        }
-    }
-
-'''
-if 'private final class AlarmLayer extends View' not in t:t=t.replace(marker,alarm+marker,1)
+            if depth==0:
+                repl=''' private void animateRows(ViewGroup g,long start,long step){if(!motion)return;for(int i=0;i<g.getChildCount();i++){View v=g.getChildAt(i);v.setAlpha(0f);v.animate().alpha(1f).setStartDelay(start+i*step).setDuration(205).setInterpolator(new PathInterpolator(.22f,.61f,.36f,1f)).start();}}'''
+                t=t[:i]+repl+t[j+1:];break
 p.write_text(t)
-# Increment version for this corrected native motion/alarm implementation.
-g=root/'app/build.gradle'; gradle=g.read_text().replace('versionCode 118','versionCode 119').replace("versionName '0.9.28'","versionName '0.9.29'"); g.write_text(gradle)
+
+# Give the native catalogue a category-appropriate title instead of always claiming Series 1.
+p=root/'app/src/main/java/cn/badwor/scip/NativeCatalogActivity.java'; t=p.read_text()
+t=t.replace('TextView title=label("原站项目 · 中文译文",27,0xffedf1ef);','String heading="cn".equals(kind)?"中文分部 · 原创项目":"joke".equals(kind)?"搞笑 SCP":"ex".equals(kind)?"已解明":"原站项目 · 中文译文";TextView title=label(heading,27,0xffedf1ef);')
+p.write_text(t)
+
+g=root/'app/build.gradle'; t=g.read_text().replace('versionCode 120','versionCode 121').replace("versionName '0.9.30'","versionName '0.9.31'");g.write_text(t)
