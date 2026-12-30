@@ -72,10 +72,6 @@ $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/c
         File out=output.get().asFile
         out.parentFile.mkdirs()
         out.setText(html,'UTF-8')
-        File readingOut=new File(out.parentFile,'reader-page.html')
-        String reading=readerPage.getText('UTF-8')
-        reading=reading.replace('</body>','<script>'+anomalyEvents.getText('UTF-8')+'</script></body>')
-        readingOut.setText(reading,'UTF-8')
     }
 }
 tasks.named('preBuild').configure { dependsOn 'prepareTerminal' }
