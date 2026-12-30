@@ -250,4 +250,14 @@ reduced.addEventListener?.('change',()=>{if(reduced.matches){cancelTransition();
 function preview(id,f){const btn=$(id);btn.replaceChildren(el('strong',f[1]),el('small',f[0]+' / '+f[2]),el('span',f[4].split('\n')[0],'excerpt'),el('span','阅读全文 →','read'));btn.onclick=()=>read(f,'home')}
 $('upload').onchange=async e=>{const file=e.target.files[0];if(!file)return;const token=++serial;$('saveProfile').disabled=true;let url;try{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error();url=URL.createObjectURL(file);const im=new Image();im.src=url;await im.decode();if(token!==serial)return;const s=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,512,512);setDraft(c.toDataURL('image/jpeg',.87))}catch{if(token===serial)$('photoError').textContent='请选择不超过 12 MB 的 JPG、PNG 或 WebP 图片。'}finally{if(url)URL.revokeObjectURL(url);if(token===serial)$('saveProfile').disabled=false}};
 transition('boot');
+</script><script>
+window.__onlineHomeApply=function(featured,random){
+  function put(id,data,label){
+    var el=document.getElementById(id);if(!el||!data||data.online!==true)return;
+    el.textContent='';var strong=document.createElement('strong'),small=document.createElement('small'),excerpt=document.createElement('span'),read=document.createElement('span');
+    strong.textContent=data.title||'在线档案';small.textContent=(data.code||'ONLINE')+' · 官网在线';excerpt.className='excerpt';excerpt.textContent=data.excerpt||'正在读取在线档案摘要…';read.className='read';read.textContent='在线调阅 ↗';el.append(strong,small,excerpt,read);el.onclick=function(){location.assign(data.url)};el.setAttribute('aria-label',label+'：'+data.title);
+  }
+  put('latest',featured,'精选档案');put('random',random,'随机段落');
+};
+window.__onlineHomeRefresh=function(){if(window.ScipOnline&&document.getElementById('latest'))window.ScipOnline.refresh()};
 </script></body></html>

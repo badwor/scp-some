@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.util.Base64;
 import android.view.*;
 import android.webkit.*;
+import java.util.concurrent.ThreadLocalRandom;
 import android.widget.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -72,6 +73,18 @@ public class MainActivity extends Activity {
         });
     }
 
+    final class HomeOnlineBridge {
+        @JavascriptInterface public void refresh(){
+            new Thread(()->{
+                String[] pool={"scp-049","scp-173","scp-682","scp-3008","scp-cn-054"};
+                String random=pool[ThreadLocalRandom.current().nextInt(pool.length)];
+                JSONObject featured=OnlineSources.homeArticle("scp-173");
+                JSONObject excerpt=OnlineSources.homeArticle(random);
+                runOnUiThread(()->{if(terminal==null)return;terminal.evaluateJavascript("window.__onlineHomeApply("+featured.toString()+","+excerpt.toString()+")",null);});
+            }).start();
+        }
+    }
+
     void syncTheme(){
         if(terminal==null)return;
         terminal.evaluateJavascript("(()=>{try{const p=JSON.parse(localStorage.getItem('cn07-settings')||'{}');return JSON.stringify({theme:p.theme||'green',alert:document.body.classList.contains('alert')})}catch(e){return '{}'}})()",v->{
@@ -102,7 +115,7 @@ public class MainActivity extends Activity {
         if(android.os.Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets p=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});}
         area=new FrameLayout(this);root.addView(area,new FrameLayout.LayoutParams(-1,-1));
-        terminal=make(true);reader=make(true);article=make(true);article.getSettings().setDomStorageEnabled(false);catalog=make(true);
+        terminal=make(true);terminal.addJavascriptInterface(new HomeOnlineBridge(),"ScipOnline");reader=make(true);article=make(true);article.getSettings().setDomStorageEnabled(false);catalog=make(true);
         reader.getSettings().setBuiltInZoomControls(true);reader.getSettings().setDisplayZoomControls(false);reader.getSettings().setUseWideViewPort(true);reader.getSettings().setLoadWithOverviewMode(true);
         for(WebView view:new WebView[]{terminal,reader,article,catalog})area.addView(view,new FrameLayout.LayoutParams(-1,-1));
         controls=new Button(this);controls.setText("≡");controls.setTypeface(Typeface.MONOSPACE);controls.setTextSize(25);controls.setTextColor(ReaderMenu.INK);controls.setPadding(0,0,0,0);controls.setContentDescription("阅读操作");
@@ -173,7 +186,9 @@ void setupTerminal(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){if(HOME.equals(r.getUrl().toString()))return asset("index.html");return r.isForMainFrame()?block():null;}
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return terminalNavigation(w,r);}
             @Override public void onPageFinished(WebView w,String url){
-                if(!HOME.equals(url)||nativeLaunchApplied)return;nativeLaunchApplied=true;
+                if(!HOME.equals(url))return;
+                terminal.evaluateJavascript("if(typeof window.__onlineHomeRefresh==='function')window.__onlineHomeRefresh()",null);
+                if(nativeLaunchApplied)return;nativeLaunchApplied=true;
                 String nt=getIntent().getStringExtra("native_theme"),route=getIntent().getStringExtra("native_route");boolean alarm=getIntent().getBooleanExtra("native_alert",false);
                 if(nt==null&&route==null)return;if(!"blue".equals(nt)&&!"gold".equals(nt)&&!"gray".equals(nt))nt="green";if(route==null)route="home";
                 String js="(()=>{try{const p=JSON.parse(localStorage.getItem('cn07-settings')||'{}');p.theme='"+nt+"';localStorage.setItem('cn07-settings',JSON.stringify(p));document.body.dataset.theme=p.theme;if(typeof apply==='function')apply();if(!$('enter').hidden)$('enter').click();if("+alarm+"&&typeof alarm==='function')alarm(true);if('"+route+"'!=='home'&&typeof show==='function')show('"+route+"')}catch(e){}})()";

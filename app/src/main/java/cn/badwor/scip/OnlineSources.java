@@ -87,4 +87,17 @@ final class OnlineSources {
         }catch(Exception e){return json(502,"Bad Gateway","{}");}
     }
     private static WebResourceResponse json(int code,String reason,String body){return new WebResourceResponse("application/json","UTF-8",code,reason,Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));}
+    static JSONObject homeArticle(String slug){
+        JSONObject out=new JSONObject();
+        try{
+            if(slug==null||!slug.matches("[a-z0-9][a-z0-9-]{0,90}"))throw new IOException("bad slug");
+            URI source=URI.create("https://"+WIKI+"/"+slug);HttpsURLConnection c=connect(source,"text/html");byte[] html;
+            try{if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());html=read(c.getInputStream(),2*1024*1024);}finally{c.disconnect();}
+            org.jsoup.nodes.Document doc=Jsoup.parse(new String(html,StandardCharsets.UTF_8),source.toString());
+            Element title=doc.selectFirst("#page-title");Element body=doc.selectFirst("#page-content");
+            if(title==null||body==null)throw new IOException("missing article");
+            String text=body.text().replaceAll("\\s+"," ").trim();if(text.length()>220)text=text.substring(0,220)+"…";
+            out.put("title",title.text().trim()).put("excerpt",text).put("code",slug.toUpperCase(Locale.ROOT)).put("url",source.toString()).put("online",true);return out;
+        }catch(Exception e){return out.put("online",false);}
+    }
 }
