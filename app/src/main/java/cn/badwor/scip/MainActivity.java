@@ -20,10 +20,12 @@ public class MainActivity extends Activity {
     LinearLayout page;
     TextView error;
     ProgressBar bar;
-    String lastUrl;
+    Button modeButton;
+    String lastUrl, readerStyle;
     ValueCallback<Uri[]> pending;
     byte[] png;
-    boolean resetHistory;
+    boolean resetHistory, terminalMode, readerReady, readerFailed;
+    int styleRequest;
     int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     boolean official(Uri u){return "https".equals(u.getScheme()) && HOST.equalsIgnoreCase(u.getEncodedAuthority());}
     void notice(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
@@ -37,12 +39,39 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w,false);return w;
     }
-    void action(LinearLayout row,String label,Runnable run){
-        Button b=new Button(this);b.setText(label);b.setTextSize(14);b.setTextColor(0xff9ef2c6);b.setBackgroundColor(0xff10231d);
-        b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setOnClickListener(v->run.run());row.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
+    Button action(LinearLayout row,String label,Runnable run){
+        Button b=new Button(this);b.setText(label);b.setTextSize(13);b.setTextColor(0xff9ef2c6);b.setBackgroundColor(0xff10231d);
+        b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setOnClickListener(v->run.run());row.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));return b;
+    }
+    String readStyle(){
+        try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("reader-mode.js"),java.nio.charset.StandardCharsets.UTF_8))){
+            StringBuilder result=new StringBuilder();String line;
+            while((line=r.readLine())!=null)result.append(line).append('\n');
+            return result.toString().trim();
+        }catch(IOException e){return null;}
+    }
+    void toggleReaderMode(){
+        terminalMode=!terminalMode;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("terminal_reader",terminalMode).apply();
+        applyReaderMode(true);
+    }
+    void applyReaderMode(boolean user){
+        modeButton.setText(terminalMode?"终端模式":"原站模式");
+        int request=++styleRequest;
+        if(!readerReady||readerFailed||page.getVisibility()!=View.VISIBLE||reader.getUrl()==null||!official(Uri.parse(reader.getUrl())))return;
+        if(readerStyle==null){modeButton.setText("原站模式");if(user)notice("终端样式不可用，已保留原站版式");return;}
+        reader.evaluateJavascript(readerStyle+"("+terminalMode+")", result->{
+            if(request!=styleRequest||!terminalMode||page.getVisibility()!=View.VISIBLE)return;
+            if(!"\"applied\"".equals(result)){
+                modeButton.setText("原站模式");
+                if(user)notice("此页不支持终端排版，已保留原站版式");
+            }
+        });
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        terminalMode=getPreferences(MODE_PRIVATE).getBoolean("terminal_reader",false);
+        readerStyle=readStyle();
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xff081310);
         if(android.os.Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
@@ -54,6 +83,7 @@ public class MainActivity extends Activity {
         page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setVisibility(View.GONE);page.setBackgroundColor(0xff081310);root.addView(page);
         LinearLayout row=new LinearLayout(this);page.addView(row);
         action(row,"← 终端",this::closeReader);action(row,"上一页",this::readerBack);
+        modeButton=action(row,terminalMode?"终端模式":"原站模式",this::toggleReaderMode);
         action(row,"重试",()->{if(lastUrl!=null)reader.loadUrl(lastUrl);});action(row,"浏览器 ↗",()->{if(lastUrl!=null)browser(Uri.parse(lastUrl));});
         bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);page.addView(bar,-1,dp(3));
         error=new TextView(this);error.setPadding(dp(12),dp(8),dp(12),dp(8));error.setTextColor(Color.WHITE);error.setVisibility(View.GONE);page.addView(error);
@@ -86,9 +116,14 @@ public class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return r.isForMainFrame()&&!official(r.getUrl())?blocked():null;}
             @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap favicon){
+                readerReady=false;readerFailed=false;styleRequest++;modeButton.setEnabled(false);
                 if(!official(Uri.parse(url)))return;lastUrl=url;error.setVisibility(View.GONE);bar.setVisibility(View.VISIBLE);
             }
-            @Override public void onPageFinished(WebView w,String url){if(resetHistory&&url.equals(lastUrl)){w.clearHistory();resetHistory=false;}}
+            @Override public void onPageFinished(WebView w,String url){
+                if(!url.equals(lastUrl)||!official(Uri.parse(url))||page.getVisibility()!=View.VISIBLE)return;
+                if(resetHistory){w.clearHistory();resetHistory=false;}
+                readerReady=true;modeButton.setEnabled(!readerFailed);applyReaderMode(false);
+            }
             @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&official(r.getUrl()))fail(e.getDescription().toString());}
             @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame())fail("HTTP "+e.getStatusCode());}
         });
@@ -96,9 +131,9 @@ public class MainActivity extends Activity {
         terminal.loadUrl(HOME);
     }
     WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
-    void fail(String reason){error.setText("中文分部加载失败："+reason+"。可重试或在浏览器打开。");error.setVisibility(View.VISIBLE);}
-    void openReader(String url){lastUrl=url;resetHistory=true;terminal.setVisibility(View.GONE);page.setVisibility(View.VISIBLE);reader.loadUrl(url);reader.requestFocus();}
-    void closeReader(){reader.stopLoading();reader.loadUrl("about:blank");page.setVisibility(View.GONE);terminal.setVisibility(View.VISIBLE);terminal.requestFocus();}
+    void fail(String reason){readerFailed=true;modeButton.setEnabled(false);styleRequest++;error.setText("中文分部加载失败："+reason+"。可重试或在浏览器打开。");error.setVisibility(View.VISIBLE);}
+    void openReader(String url){lastUrl=url;resetHistory=true;readerReady=false;modeButton.setEnabled(false);terminal.setVisibility(View.GONE);page.setVisibility(View.VISIBLE);reader.loadUrl(url);reader.requestFocus();}
+    void closeReader(){readerReady=false;styleRequest++;reader.stopLoading();reader.loadUrl("about:blank");page.setVisibility(View.GONE);terminal.setVisibility(View.VISIBLE);terminal.requestFocus();}
     void readerBack(){if(!resetHistory&&reader.canGoBack())reader.goBack();else closeReader();}
     @Override public void onBackPressed(){
         if(page.getVisibility()==View.VISIBLE){readerBack();return;}
