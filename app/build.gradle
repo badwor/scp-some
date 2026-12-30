@@ -6,8 +6,8 @@ android {
         applicationId 'cn.badwor.scip'
         minSdk 26
         targetSdk 35
-        versionCode 119
-        versionName '0.9.29'
+        versionCode 120
+        versionName '0.9.30'
     }
     buildTypes { release { applicationIdSuffix '.release' } }
     compileOptions {
