@@ -6,8 +6,8 @@ android {
         applicationId 'cn.badwor.scip'
         minSdk 26
         targetSdk 35
-        versionCode 111
-        versionName '0.9.21'
+        versionCode 112
+        versionName '0.9.22'
     }
     buildTypes { release { applicationIdSuffix '.release' } }
     compileOptions {
@@ -18,10 +18,12 @@ android {
 }
 dependencies { implementation 'org.jsoup:jsoup:1.18.3' }
 def terminal = rootProject.file('index.html')
+def rooms = file('src/main/assets/reading-rooms.js')
 def output = layout.buildDirectory.file('terminalAssets/index.html')
 def buildLabel = android.defaultConfig.versionName
 tasks.register('prepareTerminal') {
     inputs.file terminal
+    inputs.file rooms
     inputs.file file('build.gradle')
     outputs.file output
     doLast {
@@ -44,6 +46,9 @@ $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/c
 ''' + html.substring(end)
         html = html.replace('id="official">中文分部','id="official">在线档案').replace('BUILD 0.9.7','BUILD '+buildLabel+' / APK').replace('0,0,224,224','0,0,512,512')
         if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
+        int scriptEnd=html.lastIndexOf('</script>')
+        if(scriptEnd<0)throw new GradleException('Missing terminal script')
+        html=html.substring(0,scriptEnd)+'\n'+rooms.getText('UTF-8')+'\n'+html.substring(scriptEnd)
         File out=output.get().asFile
         out.parentFile.mkdirs()
         out.setText(html,'UTF-8')
