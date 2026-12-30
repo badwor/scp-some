@@ -38,7 +38,7 @@ tasks.register('prepareTerminal') {
         if (next < 0) throw new GradleException('Missing project catalog cards')
         html = html.substring(0, first + prefix.length()) + "['scp-series','原站项目','英文主站作品 · 中文译文'],['scp-series-cn','中文分部','SCP-CN 原创项目'],['joke-scps','搞笑 SCP','原站译文与中文原创 · J 类'],['scp-ex','已解明','原站译文与中文原创 · EX 类']" + html.substring(next)
         int start = html.indexOf('function mountWiki(')
-        int end = html.indexOf('$(\\'wikiHome\\').onclick', start)
+        int end = html.indexOf("$('wikiHome').onclick", start)
         if (start < 0 || end <= start) throw new GradleException('Missing web reader hooks')
         html = html.substring(0,start) + '''function openWiki(slug,label){
  if(!/^[a-z0-9-]*$/.test(slug))return;
@@ -61,7 +61,7 @@ $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/c
         if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
         int scriptEnd=html.lastIndexOf('</script>')
         if(scriptEnd<0)throw new GradleException('Missing terminal script')
-        html=html.substring(0,scriptEnd)+'\\n'+rooms.getText('UTF-8')+'\\n'+commandTerminal.getText('UTF-8')+'\\n'+alarmWarning.getText('UTF-8')+'\\n'+html.substring(scriptEnd)
+        html=html.substring(0,scriptEnd)+'\n'+rooms.getText('UTF-8')+'\n'+commandTerminal.getText('UTF-8')+'\n'+alarmWarning.getText('UTF-8')+'\n'+html.substring(scriptEnd)
         File out=output.get().asFile
         out.parentFile.mkdirs()
         out.setText(html,'UTF-8')
