@@ -21,4 +21,4 @@ for i in reversed(positions[1:]):
     if end is None: raise SystemExit('Unbalanced terminalNavigation method')
     s=s[:i]+s[end:]
 main.write_text(s)
-g=root/'app/build.gradle'; t=g.read_text().replace('versionCode 123','versionCode 124').replace("versionName '0.9.33'","versionName '0.9.34'"); g.write_text(t)
+g=root/'app/build.gradle'; t=g.read_text().replace('versionCode 124','versionCode 125').replace("versionName '0.9.34'","versionName '0.9.35'"); g.write_text(t)
