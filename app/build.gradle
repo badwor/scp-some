@@ -6,19 +6,16 @@ android {
         applicationId 'cn.badwor.scip'
         minSdk 26
         targetSdk 35
-        versionCode 100
-        versionName '0.9.10'
+        versionCode 101
+        versionName '0.9.11'
     }
-    buildTypes {
-        release { applicationIdSuffix '.release' }
-    }
+    buildTypes { release { applicationIdSuffix '.release' } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('terminalAssets')
 }
-// Keep the standalone HTML usable. Package a native navigation variant only for Android.
 def terminal = rootProject.file('index.html')
 def output = layout.buildDirectory.file('terminalAssets/index.html')
 def buildLabel = android.defaultConfig.versionName
