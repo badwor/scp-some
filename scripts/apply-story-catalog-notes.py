@@ -21,4 +21,5 @@ s=s[:i]+'''            desc=''
 '''+s[j:]
 old='replace('+repr('<')+','+chr(39)+chr(92)+'u003c'+chr(39)+')';assert s.count(old)==1
 p.write_text(s.replace(old,old.replace(chr(92),chr(92)*2)))
-runpy.run_path(str(Path(__file__).with_name('apply-story-return.py')),run_name='__main__')
+for name in ('apply-story-return.py','apply-lore-briefing.py'):
+    runpy.run_path(str(Path(__file__).with_name(name)),run_name='__main__')
