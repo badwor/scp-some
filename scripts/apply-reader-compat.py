@@ -61,7 +61,6 @@ if 'SCIP-NET Android Reader' not in s:
     assert n==1,'Missing source connection header'
 p.write_text(s,encoding='utf-8')
 
-# Rebuild the lightweight local-reader host without copying obsolete source-WebView code.
 (root/'OnlineActivity.java').write_text('''package cn.badwor.scip;
 
 import android.content.SharedPreferences;
@@ -123,6 +122,7 @@ public final class OnlineActivity extends MainActivity {
 p=assets/'reader-page.html';s=p.read_text(encoding='utf-8')
 s=edit(s,'</head>','<style>.reader-image-failure{display:inline-block;margin:.5em 0;padding:.35em .7em;border:1px solid var(--line);background:var(--paper);color:var(--soft);font-size:.85em}</style></head>')
 p.write_text(s,encoding='utf-8')
-assert not re.search(r'\\b(?:Map|Set|List)\\.of\\s*\\(', (root/'MainActivity.java').read_text())
+source=(root/'MainActivity.java').read_text(encoding='utf-8')
+assert not any(api in source for api in ('Map.of(','Set.of(','List.of('))
 subprocess.run(['node','--check',str(assets/'reader-image-status.js')],check=True)
 subprocess.run(['node','scripts/check-reader-image-status.cjs'],check=True)
