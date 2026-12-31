@@ -34,6 +34,4 @@ edit(p,'    void articleFailure(String text){readerBack();notice(text);}', '''  
         terminal.evaluateJavascript("if(typeof record==='function')record("+JSONObject.quote(line)+")",null);
     }
     void articleFailure(String text){recordArticleFailure("article fetch / render",text);readerBack();notice(text);}''')
-p=Path('app/src/main/assets/reader-page.html');s=p.read_text(encoding='utf-8')
-edit(p,'完整体验请切回原站模式。','部分动态组件、自定义效果或嵌入媒体可能无法重现。')
 print('Reader failures now retain an actionable diagnostic in the sidebar operation log')
