@@ -9,6 +9,7 @@ STAGES = (
     ('terminal motion', ('card-interruptions', 'motion-polish', 'room-reveal', 'home-random')),
     ('directories', ('room-card-motion', 'room-animation-fix', 'room-return-fix', 'room-list-polish', 'room-directory-layout', 'room-directory-content', 'room-directory-freeze', 'room-hierarchy')),
     ('story, lore and compatibility', ('story-paper', 'story-catalog-notes')),
+    ('release information', ('update-panel',)),
 )
 
 def replace(path, pattern, replacement):
@@ -37,8 +38,6 @@ replace(ROOT/'app/src/main/AndroidManifest.xml', r'(<application )android:label=
 replace(ROOT/'index.html', r'<title>[^<]+</title>', f'<title>{name} · CN-07</title>')
 
 assets = ROOT/'app/src/main/assets'
-# Remove the original-web-page extractor only from the packaged assets. The
-# stored source still feeds historical patches until those patches are retired.
 for source in (ROOT/'app/src/main/java').rglob('*.java'):
     if 'reader-mode.js' in source.read_text(encoding='utf-8'):
         raise ValueError(f'Legacy extractor still referenced by {source}')
