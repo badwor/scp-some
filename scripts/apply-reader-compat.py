@@ -10,6 +10,7 @@ def edit(text, old, new):
 
 p=root/'MainActivity.java';s=p.read_text(encoding='utf-8')
 s=edit(s,'''java.util.Map.of("Cache-Control","no-store","Content-Security-Policy","default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")''','articleHeaders()')
+s=edit(s,'void closeReader(){session++;ready=false;','void closeReader(){session++;')
 s=edit(s,'    void setupArticle(){','''    private static java.util.Map<String,String> articleHeaders(){
         java.util.Map<String,String> headers=new java.util.HashMap<>();
         headers.put("Cache-Control","no-store");
