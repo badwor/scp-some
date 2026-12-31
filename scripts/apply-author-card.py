@@ -28,13 +28,18 @@ html.write_text(s.replace('</head>',css+'</head>',1),encoding='utf-8')
 main=Path('app/src/main/java/cn/badwor/scip/MainActivity.java');s=main.read_text(encoding='utf-8')
 anchor='    boolean terminalNavigation(WebView w,WebResourceRequest r){'
 assert s.count(anchor)==1
-links=f'''
+secure_license=license_url.replace('http:','https:',1)
+handler=f'''    private void openAuthorLink(String url){{
+        try{{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(url)));}}
+        catch(android.content.ActivityNotFoundException | SecurityException e){{notice("无法打开链接");}}
+    }}
+{anchor}
         if(r.isForMainFrame()&&r.hasGesture()&&HOME.equals(w.getUrl())){{
             String dest=r.getUrl().toString();
-            if("{repo}".equals(dest)){{external(r.getUrl());return true;}}
-            if("{license_url}".equals(dest)||"{license_url.replace('http:','https:')}".equals(dest)){{external(Uri.parse("{license_url.replace('http:','https:')}"));return true;}}
+            if("{repo}".equals(dest)){{openAuthorLink(dest);return true;}}
+            if("{license_url}".equals(dest)||"{secure_license}".equals(dest)){{openAuthorLink("{secure_license}");return true;}}
         }}'''
-main.write_text(s.replace(anchor,anchor+links,1),encoding='utf-8')
+main.write_text(s.replace(anchor,handler,1),encoding='utf-8')
 t=Path('scripts/check-room-directory.py');s=t.read_text(encoding='utf-8')
 mark=" $('room-regression').textContent='PASS';"
 assert s.count(mark)==1
