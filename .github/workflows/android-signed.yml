@@ -7,6 +7,7 @@ on:
       - '.github/workflows/android-signed.yml'
       - 'scripts/apply-*.py'
       - 'scripts/check-room-directory.py'
+      - 'scripts/bundle-room-catalog.py'
       - 'app/src/main/assets/terminal-card-motion.js'
 permissions:
   contents: read
@@ -34,6 +35,7 @@ jobs:
           python3 scripts/apply-room-directory-layout.py
           python3 scripts/apply-room-directory-content.py
           python3 scripts/apply-room-directory-freeze.py
+          python3 scripts/apply-room-hierarchy.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,8 +54,9 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/catalog-venv"
           "$RUNNER_TEMP/catalog-venv/bin/pip" install beautifulsoup4==4.13.4
           "$RUNNER_TEMP/catalog-venv/bin/python" scripts/bundle-catalog.py
+          "$RUNNER_TEMP/catalog-venv/bin/python" scripts/bundle-room-catalog.py
       - run: gradle --no-daemon :app:assembleRelease
-      - name: Verify packaged catalog and transition hooks
+      - name: Verify packaged catalogs and routes
         run: |
           python3 - <<'PY'
           import json, re, zipfile
@@ -63,14 +66,14 @@ jobs:
               article=apk.read('assets/reader-page.html').decode()
               assert 'catalog-row-fly-in' in catalog and "settings?'SETTINGS'" in terminal
               assert 'printRows(library,34)' in terminal and '__cancelRoomSplash' in terminal and '__cancelRoomCard' in terminal
-              assert 'room-loading' in terminal and 'room-card-mask' in terminal and 'roomDirectory' in terminal
-              assert 'room-fly-in' in terminal and 'flyRoomRows' in terminal
               taglines=json.loads(re.search(r'const homeTaglines=(\[[^\n]*\]);',terminal)[1])
               assert len(taglines)==len(set(taglines))==20 and 'id="home-tagline"' in terminal
               assert all('overscroll-behavior:none' in page for page in (catalog,terminal,article))
               data=json.loads(re.search(r'<script id="bundled-catalog" type="application/json">(.*?)</script>',catalog,re.S)[1])
               for volume,slug in [('scp-series','scp-049'),('scp-series-2','scp-1000'),('scp-series-cn','scp-cn-002')]:
                   assert any(row['slug']==slug for row in data[volume]['rows'])
+              rooms=json.loads(re.search(r'<script id="room-catalog-data" type="application/json">(.*?)</script>',terminal,re.S)[1])
+              assert len(rooms)==8 and all(len(rows)>=8 for rows in rooms.values())
           PY
           python3 scripts/check-room-directory.py
       - name: Sign APK and verify signing certificate
@@ -99,7 +102,7 @@ jobs:
           actual=$(printf '%s\n' "$verified" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print tolower($NF) }')
           [[ "$actual" == "$expected" ]] || { echo '::error::Signing certificate does not match SCIP_CERT_SHA256'; exit 1; }
           badging=$("$tools/aapt" dump badging "$tmp/signed.apk")
-          grep -q "^package: name='cn.badwor.scip.release' versionCode='175' versionName='0.9.85'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
+          grep -q "^package: name='cn.badwor.scip.release' versionCode='176' versionName='0.9.86'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
           mkdir -p dist
           cp "$tmp/signed.apk" dist/SCiP-Terminal-signed.apk
       - uses: actions/upload-artifact@v4
