@@ -26,6 +26,7 @@ jobs:
           python3 scripts/apply-motion-polish.py
           python3 scripts/apply-room-reveal.py
           python3 scripts/apply-home-random.py
+          python3 scripts/apply-room-card-motion.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -55,7 +56,7 @@ jobs:
               article=apk.read('assets/reader-page.html').decode()
               assert '__catalogCardReturn' in catalog and '__homeCardLaunch' in terminal
               assert 'catalog-row-fly-in' in catalog and "settings?'SETTINGS'" in terminal
-              assert 'printRows(library,34)' in terminal and '__cancelRoomSplash' in terminal
+              assert 'printRows(library,34)' in terminal and '__cancelRoomSplash' in terminal and '__cancelRoomCard' in terminal
               taglines=json.loads(re.search(r'const homeTaglines=(\[[^\n]*\]);',terminal)[1])
               assert len(taglines)==len(set(taglines))==20 and 'id="home-tagline"' in terminal
               assert all('overscroll-behavior:none' in page for page in (catalog,terminal,article))
@@ -89,7 +90,7 @@ jobs:
           actual=$(printf '%s\n' "$verified" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print tolower($NF) }')
           [[ "$actual" == "$expected" ]] || { echo '::error::Signing certificate does not match SCIP_CERT_SHA256'; exit 1; }
           badging=$("$tools/aapt" dump badging "$tmp/signed.apk")
-          grep -q "^package: name='cn.badwor.scip.release' versionCode='168' versionName='0.9.78'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
+          grep -q "^package: name='cn.badwor.scip.release' versionCode='169' versionName='0.9.79'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
           mkdir -p dist
           cp "$tmp/signed.apk" dist/SCiP-Terminal-signed.apk
       - uses: actions/upload-artifact@v4
