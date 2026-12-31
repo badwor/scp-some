@@ -48,9 +48,7 @@ s=edit(s,'    private Thread articleFetch;','    boolean webViewUnavailable;\n  
 s=edit(s,'super.onResume();syncTheme();','super.onResume();if(!webViewUnavailable)syncTheme();')
 s=edit(s,'protected void onDestroy(){','''protected void onDestroy(){if(webViewUnavailable){for(WebView w:new WebView[]{terminal,article,catalog})if(w!=null)w.destroy();super.onDestroy();return;}''')
 p.write_text(s,encoding='utf-8')
-p=root/'OnlineActivity.java';s=p.read_text(encoding='utf-8')
-s=edit(s,'        super.onCreate(state);','        super.onCreate(state);\n        if(webViewUnavailable)return;')
-p.write_text(s,encoding='utf-8')
+
 p=root/'OnlineSources.java';s=p.read_text(encoding='utf-8')
 s=edit(s,'int n;while((n=in.read(buf))!=-1){','int n;while(!Thread.currentThread().isInterrupted()&&(n=in.read(buf))!=-1){')
 s=edit(s,'out.write(buf,0,n);}return out.toByteArray();','out.write(buf,0,n);}if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();return out.toByteArray();')
@@ -62,9 +60,69 @@ if 'SCIP-NET Android Reader' not in s:
     s,n=re.subn(r'(c\.setRequestProperty\("Accept",\s*accept\);)',r'\1c.setRequestProperty("Accept-Language","zh-CN,zh;q=0.9,en;q=0.6");c.setRequestProperty("User-Agent","SCIP-NET Android Reader");',s,count=1)
     assert n==1,'Missing source connection header'
 p.write_text(s,encoding='utf-8')
+
+# Rebuild the lightweight local-reader host without copying obsolete source-WebView code.
+(root/'OnlineActivity.java').write_text('''package cn.badwor.scip;
+
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.*;
+
+public final class OnlineActivity extends MainActivity {
+    private static final String JOKES=BASE+"catalog-j.html", EXPLAINED=BASE+"catalog-ex.html";
+    @Override public SharedPreferences getPreferences(int mode){return getSharedPreferences("MainActivity",mode);}
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);if(webViewUnavailable)return;
+        String route=getIntent().getStringExtra("native_route"),target=getIntent().getStringExtra("native_url");
+        if("online".equals(route)&&target!=null)openReader(target,false);
+        else if("profile".equals(route)||"logs".equals(route)||"home".equals(route))finish();
+    }
+    @Override boolean isCatalog(String url){return super.isCatalog(url)||JOKES.equals(url)||EXPLAINED.equals(url);}
+    @Override void openReader(String url,boolean catalogSource){
+        String base="https://"+HOST+"/";
+        String local=(base+"joke-scps").equals(url)?JOKES:(base+"scp-ex").equals(url)?EXPLAINED:null;
+        if(!catalogSource&&local!=null&&terminal!=null&&terminal.getVisibility()==android.view.View.VISIBLE){message("");show(catalog);catalog.loadUrl(local);return;}
+        super.openReader(url,catalogSource);
+    }
+    @Override void setupCatalog(){
+        super.setupCatalog();
+        catalog.setWebViewClient(new Client(catalog.getWebViewClient()){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+                if(!r.isForMainFrame()&&"GET".equals(r.getMethod())){
+                    String u=r.getUrl().toString(),api=BASE+"catalog-data/";
+                    if(u.startsWith(api)){String key=u.substring(api.length());return SpecialCatalog.accepts(key)?SpecialCatalog.load(key):OnlineSources.catalog(key);}
+                }
+                return super.shouldInterceptRequest(w,r);
+            }
+        });
+    }
+    @Override void setupArticle(){
+        super.setupArticle();
+        article.setWebViewClient(new Client(article.getWebViewClient()){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+                WebResourceResponse response=super.shouldInterceptRequest(w,r);
+                return response!=null?response:OnlineSources.image(r);
+            }
+        });
+    }
+    private static class Client extends WebViewClient{
+        private final WebViewClient next;Client(WebViewClient next){this.next=next;}
+        @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){return next.shouldInterceptRequest(w,r);}
+        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return next.shouldOverrideUrlLoading(w,r);}
+        @Override public void onPageStarted(WebView w,String url,Bitmap bitmap){next.onPageStarted(w,url,bitmap);}
+        @Override public void onPageFinished(WebView w,String url){next.onPageFinished(w,url);}
+        @Override public void onPageCommitVisible(WebView w,String url){next.onPageCommitVisible(w,url);}
+        @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){next.onReceivedError(w,r,e);}
+        @Override public void onReceivedHttpError(WebView w,WebResourceRequest r,WebResourceResponse e){next.onReceivedHttpError(w,r,e);}
+    }
+}
+''',encoding='utf-8')
+
 p=assets/'reader-page.html';s=p.read_text(encoding='utf-8')
 s=edit(s,'</head>','<style>.reader-image-failure{display:inline-block;margin:.5em 0;padding:.35em .7em;border:1px solid var(--line);background:var(--paper);color:var(--soft);font-size:.85em}</style></head>')
 p.write_text(s,encoding='utf-8')
-assert not re.search(r'\b(?:Map|Set|List)\.of\s*\(', (root/'MainActivity.java').read_text())
+assert not re.search(r'\\b(?:Map|Set|List)\\.of\\s*\\(', (root/'MainActivity.java').read_text())
 subprocess.run(['node','--check',str(assets/'reader-image-status.js')],check=True)
 subprocess.run(['node','scripts/check-reader-image-status.cjs'],check=True)
