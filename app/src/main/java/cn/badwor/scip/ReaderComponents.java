@@ -1,36 +1,22 @@
 package cn.badwor.scip;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
 /** Convert known component structures, never evaluating the source page's code. */
 final class ReaderComponents {
     private ReaderComponents(){}
+
     static void convert(Element body){
+        convertCollapsibles(body);
         for(Element e:body.select("iframe,object,embed,form,video,audio,canvas")){
             if(e.parent()==null)continue;
             e.replaceWith(new Element("span").text("［原文包含此阅读器暂不支持的嵌入组件］"));
         }
-        for(Element block:body.select(".collapsible-block")){
-            Element folded=block.selectFirst(":scope > .collapsible-block-folded");
-            Element unfolded=block.selectFirst(":scope > .collapsible-block-unfolded");
-            Element content=unfolded==null?null:unfolded.selectFirst(":scope > .collapsible-block-content");
-            if(content==null)continue;
-            Element detail=new Element("details"), title=detail.appendElement("summary");
-            detail.id(block.id());
-            String label=folded==null?"":folded.text().trim();
-            if(label.isEmpty()){
-                Element close=unfolded.selectFirst(":scope > .collapsible-block-unfolded-link");
-                label=close==null?"":close.text().trim();
-            }
-            title.text(label.isEmpty()?"展开附录":label);
-            if(folded==null||folded.attr("style").replaceAll("\\s+","").contains("display:none")||!unfolded.attr("style").replaceAll("\\s+","").contains("display:none"))detail.attr("open","");
-            detail.appendChildren(content.childNodesCopy());
-            block.replaceWith(detail);
-            convertCollapsibleDescendants(detail);
-        }
         for(Element tabs:body.select(".yui-navset")){
-            Element nav=tabs.selectFirst(":scope > .yui-nav"), content=tabs.selectFirst(":scope > .yui-content");
+            Element nav=childClass(tabs,"yui-nav"), content=childClass(tabs,"yui-content");
             if(nav==null||content==null)continue;
             Elements labels=nav.children(), panels=content.children();
             if(labels.isEmpty()||labels.size()!=panels.size())continue;
@@ -47,7 +33,7 @@ final class ReaderComponents {
             if(id.matches("footnoteref-[0-9]+"))ref.attr("href","#footnote-"+id.substring(12));
         }
         for(Element note:body.select(".footnote-footer[id]")){
-            String id=note.id();Element link=note.selectFirst(":scope > a");
+            String id=note.id();Element link=childTag(note,"a");
             if(link!=null&&id.matches("footnote-[0-9]+"))link.attr("href","#footnoteref-"+id.substring(9));
         }
         for(Element e:body.select("[class]")){
@@ -56,7 +42,39 @@ final class ReaderComponents {
             if(kept.isEmpty())e.removeAttr("class");else e.attr("class",kept);
         }
     }
-    private static void convertCollapsibleDescendants(Element detail){
-        // The outer pass iterates a snapshot; keep the original nested nodes in that snapshot.
+
+    private static void convertCollapsibles(Element root){
+        List<Element> blocks=new ArrayList<>(root.select(".collapsible-block"));
+        for(Element block:blocks){
+            if(block.parent()==null)continue;
+            Element folded=childClass(block,"collapsible-block-folded");
+            Element unfolded=childClass(block,"collapsible-block-unfolded");
+            Element content=childClass(unfolded,"collapsible-block-content");
+            if(content==null)continue;
+            Element detail=new Element("details"), summary=detail.appendElement("summary");
+            detail.id(block.id());
+            String label=folded==null?"":folded.text().trim();
+            if(label.isEmpty()){
+                Element close=childClass(unfolded,"collapsible-block-unfolded-link");
+                label=close==null?"":close.text().trim();
+            }
+            summary.text(label.isEmpty()?"展开附录":label);
+            String foldedStyle=folded==null?"":folded.attr("style").replaceAll("\\s+","");
+            String unfoldedStyle=unfolded==null?"":unfolded.attr("style").replaceAll("\\s+","");
+            if(folded==null||foldedStyle.contains("display:none")||!unfoldedStyle.contains("display:none"))detail.attr("open","");
+            detail.appendChildren(content.childNodesCopy());
+            block.replaceWith(detail);
+            convertCollapsibles(detail);
+        }
+    }
+    private static Element childClass(Element parent,String className){
+        if(parent==null)return null;
+        for(Element child:parent.children())if(child.hasClass(className))return child;
+        return null;
+    }
+    private static Element childTag(Element parent,String tagName){
+        if(parent==null)return null;
+        for(Element child:parent.children())if(child.tagName().equals(tagName))return child;
+        return null;
     }
 }
