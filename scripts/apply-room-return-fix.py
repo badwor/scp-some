@@ -1,11 +1,11 @@
 from pathlib import Path
+import re
 
 
 def edit(path, old, new):
     text = path.read_text(encoding='utf-8')
     assert text.count(old) == 1, (path, old)
     path.write_text(text.replace(old, new, 1), encoding='utf-8')
-
 
 gradle = Path('app/build.gradle')
 edit(gradle, 'versionCode 170', 'versionCode 171')
@@ -25,7 +25,11 @@ edit(rooms, '''    window.__cancelRoomCard=clearRoomCard;
     splash.onclick=e=>{if(e.target===skip){clearRoomCard();finish();}};''')
 
 main = Path('app/src/main/java/cn/badwor/scip/MainActivity.java')
-edit(main, '''        terminal.evaluateJavascript("if(window.__homeCardReturn)window.__homeCardReturn()",null);''', '''        terminal.evaluateJavascript("if(window.__homeCardReturn)window.__homeCardReturn();if(window.__roomCardReturn)window.__roomCardReturn()",null);''')
+s=main.read_text(encoding='utf-8')
+if 'window.__roomCardReturn' not in s:
+    s,n=re.subn(r'(    void closeReader\(\)\{.*?)(\n    \})',r'\1\n        terminal.evaluateJavascript("if(window.__roomCardReturn)window.__roomCardReturn()",null);\2',s,count=1,flags=re.S)
+    assert n==1,'Missing closeReader return hook'
+    main.write_text(s,encoding='utf-8')
 
 workflow = Path('.github/workflows/android-signed.yml')
 text = workflow.read_text(encoding='utf-8')
