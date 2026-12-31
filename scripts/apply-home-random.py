@@ -5,6 +5,10 @@ def edit(path, old, new):
     assert text.count(old)==1,(path,old)
     path.write_text(text.replace(old,new,1),encoding='utf-8')
 
+gradle=Path('app/build.gradle')
+edit(gradle,'versionCode 167','versionCode 168')
+edit(gradle,"versionName '0.9.77'","versionName '0.9.78'")
+
 main=Path('app/src/main/java/cn/badwor/scip/MainActivity.java')
 edit(main,'''                String[] pool={"scp-049","scp-173","scp-682","scp-3008","scp-cn-054"};
                 String random=pool[ThreadLocalRandom.current().nextInt(pool.length)];
