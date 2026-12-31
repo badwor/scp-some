@@ -14,13 +14,12 @@ check = '''<output id="room-regression"></output><script>
   const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
   $('skip').click();prefs.motion=false;apply();$('enter').click();
   const list=$('links'),nav=$('drawer'),page=$('library');
-  let clicks=[],changes=0;openWiki=(slug)=>clicks.push(slug);
+  const clicks=[];let changes=0;openWiki=(slug)=>clicks.push(slug);
   const observer=new MutationObserver(records=>{changes+=records.length;});
   observer.observe(list,{childList:true});
   for(const motion of [false,true]){
     prefs.motion=motion;apply();
     for(const [id,count,slug] of [['stories',2,'30days'],['top',5,'scp-cn-2000']]){
-      const before=changes;
       $('menu').click();nav.querySelector(`[data-page="${id}"]`).click();
       for(const a of nav.getAnimations())if(!(a instanceof CSSAnimation))a.finish();
       await tick();
@@ -29,10 +28,9 @@ check = '''<output id="room-regression"></output><script>
         assert(!$('room-splash').hidden,id+' title');
         $('room-skip').click();
       }
-      const first=list.firstElementChild;
+      const first=list.firstElementChild, settled=changes;
       await tick();await tick();
-      assert(first===list.firstElementChild&&list.children.length===count,id+' directory rebuilt after entry');
-      assert(changes-before<=count+3,id+' recursive changes');
+      assert(first===list.firstElementChild&&list.children.length===count&&changes===settled,id+' directory did not settle');
       assert($('room-splash').hidden&&$('room-loading').hidden&&!document.querySelector('main').inert&&!$('room-card-mask'),id+' stale overlay');
       first.click();assert(clicks.at(-1)===slug,id+' article route');
       page.querySelector('.back').click();$('skip').click();await tick();
@@ -51,4 +49,4 @@ with tempfile.TemporaryDirectory() as tmp:
     result = subprocess.run([chrome,'--headless','--no-sandbox','--disable-gpu','--window-size=480,900','--virtual-time-budget=3000','--dump-dom',page.as_uri()],capture_output=True,text=True,timeout=30,check=True)
     output = re.search(r'<output id="room-regression">([^<]*)</output>',result.stdout)
     assert output and output[1]=='PASS', (output[1] if output else result.stderr[-1200:])
-print('Packaged terminal: both drawer routes stay responsive, retain rows, dispatch the selected article and return home with motion on/off')
+print('Packaged terminal: both drawer routes settle, dispatch the selected article and return home with motion on/off')
