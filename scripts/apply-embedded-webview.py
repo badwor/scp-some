@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import runpy
 
 p=Path('app/src/main/java/cn/badwor/scip/MainActivity.java')
 s=p.read_text(encoding='utf-8')
@@ -27,3 +28,5 @@ p=Path('scripts/check-room-directory.py');s=p.read_text(encoding='utf-8')
 mark=" $('room-regression').textContent='PASS';"
 assert s.count(mark)==1
 p.write_text(s.replace(mark," ok(!$('wikiHome'),'external browser shortcut still present');\n"+mark,1),encoding='utf-8')
+
+runpy.run_path(str(Path(__file__).with_name('apply-reader-compat.py')),run_name='__main__')
