@@ -6,15 +6,14 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = (
     ('terminal and reader', ('theme-sync', 'reader-enhancements', 'home-online', 'native-reader')),
-    ('full-site home sampling', ('home-random',)),
-    ('terminal motion', ('card-interruptions', 'motion-polish', 'room-reveal')),
+    ('terminal motion', ('card-interruptions', 'motion-polish', 'room-reveal', 'home-random')),
     ('directories', ('room-card-motion', 'room-animation-fix', 'room-return-fix', 'room-list-polish', 'room-directory-layout', 'room-directory-content', 'room-directory-freeze', 'room-hierarchy')),
     ('story, lore and compatibility', ('story-paper', 'story-catalog-notes', 'reader-components')),
     ('release information', ('update-panel',)),
     ('directory cache', ('directory-cache',)),
 )
 
-# Restore normal Python escape depth in the native-reader patch before execution.
+# Normalize escape depth in the native-reader source patch before using its anchors.
 native_patch=ROOT/'scripts/apply-native-reader.py'
 patch_text=native_patch.read_text(encoding='utf-8')
 fixed_patch=patch_text.replace(chr(92)*2,chr(92))
