@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/android-signed.yml'
       - 'scripts/apply-*.py'
+      - 'scripts/check-room-directory.py'
       - 'app/src/main/assets/terminal-card-motion.js'
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
           python3 scripts/apply-room-list-polish.py
           python3 scripts/apply-room-directory-layout.py
           python3 scripts/apply-room-directory-content.py
+          python3 scripts/apply-room-directory-freeze.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -70,6 +72,7 @@ jobs:
               for volume,slug in [('scp-series','scp-049'),('scp-series-2','scp-1000'),('scp-series-cn','scp-cn-002')]:
                   assert any(row['slug']==slug for row in data[volume]['rows'])
           PY
+          python3 scripts/check-room-directory.py
       - name: Sign APK and verify signing certificate
         env:
           SCIP_KEYSTORE_B64: ${{ secrets.SCIP_KEYSTORE_B64 }}
@@ -91,12 +94,12 @@ jobs:
           printf '%s' "$SCIP_KEYSTORE_B64" | base64 --decode > "$tmp/keystore.jks"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$tmp/aligned.apk"
-          "$tools/apksigner" sign --ks "$tmp/keystore.jks" --ks-type JKS --ks-key-alias "$SCIP_KEY_ALIAS" --ks-pass env:SCIP_STORE_PASSWORD --key-pass env:SCIP_KEY_PASSWORD --out "$tmp/signed.apk" "$tmp/aligned.apk"
+          "$tools/apksigner" sign --ks "$tmp/keystore.jks" --ks-type JKS --ks-key-alias "$SCIP_KEY_ALIAS" --ks-pass env:SCIP_STORE_PASSWORD --ks-key-pass env:SCIP_KEY_PASSWORD --out "$tmp/signed.apk" "$tmp/aligned.apk"
           verified=$("$tools/apksigner" verify --print-certs "$tmp/signed.apk")
           actual=$(printf '%s\n' "$verified" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print tolower($NF) }')
           [[ "$actual" == "$expected" ]] || { echo '::error::Signing certificate does not match SCIP_CERT_SHA256'; exit 1; }
           badging=$("$tools/aapt" dump badging "$tmp/signed.apk")
-          grep -q "^package: name='cn.badwor.scip.release' versionCode='174' versionName='0.9.84'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
+          grep -q "^package: name='cn.badwor.scip.release' versionCode='175' versionName='0.9.85'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
           mkdir -p dist
           cp "$tmp/signed.apk" dist/SCiP-Terminal-signed.apk
       - uses: actions/upload-artifact@v4
