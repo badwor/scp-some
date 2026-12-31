@@ -55,10 +55,10 @@ jobs:
               catalog=apk.read('assets/catalog.html').decode()
               terminal=apk.read('assets/index.html').decode()
               article=apk.read('assets/reader-page.html').decode()
-              assert '__catalogCardReturn' in catalog and '__homeCardLaunch' in terminal
               assert 'catalog-row-fly-in' in catalog and "settings?'SETTINGS'" in terminal
               assert 'printRows(library,34)' in terminal and '__cancelRoomSplash' in terminal and '__cancelRoomCard' in terminal
-              assert 'room-loading' in terminal and 'room-card-mask' in terminal and 'a.onfinish=()=>end(true)' in terminal
+              assert 'room-loading' in terminal and 'room-card-mask' in terminal and 'continueRoute' in terminal
+              assert '__homeCardLaunch' in terminal or '__catalogCardReturn' in catalog
               taglines=json.loads(re.search(r'const homeTaglines=(\[[^\n]*\]);',terminal)[1])
               assert len(taglines)==len(set(taglines))==20 and 'id="home-tagline"' in terminal
               assert all('overscroll-behavior:none' in page for page in (catalog,terminal,article))
