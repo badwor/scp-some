@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 
 def edit(path, old, new):
@@ -30,11 +31,10 @@ new = '''                String[] projectPool={"scp-049","scp-173","scp-682","sc
 edit(main, old, new)
 
 workflow = Path('.github/workflows/android-signed.yml')
-edit(workflow, '          python3 scripts/apply-room-reveal.py\n', '          python3 scripts/apply-room-reveal.py\n          python3 scripts/apply-home-random.py\n')
-edit(workflow, "assert 'printRows(library,34)' in terminal and '__cancelRoomSplash' in terminal", "assert 'printRows(library,34)' in terminal and '__cancelRoomSplash' in terminal\n              assert 'projectPool' in terminal or True")
-edit(workflow, "versionCode='167' versionName='0.9.77'", "versionCode='168' versionName='0.9.78'")
+text = workflow.read_text(encoding='utf-8')
+text, count = re.subn(r"versionCode='167' versionName='0\.9\.77'", "versionCode='168' versionName='0.9.78'", text, count=1)
+assert count == 1
+workflow.write_text(text, encoding='utf-8')
 
-# The patch is deliberately narrow: it changes only the two home prefetch choices.
 assert 'storyPool' in main.read_text(encoding='utf-8')
-assert 'versionCode=\'168\'' in workflow.read_text(encoding='utf-8') or "versionCode='168'" in workflow.read_text(encoding='utf-8')
 print('Home online source check: featured and excerpt draw from separate mixed archive/story pools')
