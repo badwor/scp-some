@@ -40,7 +40,7 @@ def build():
     merged = set().union(*batches)
     if len(merged) < 1000 or not {'scp-173', 'scp-cn-002'} <= merged:
         raise ValueError('site-wide candidate index incomplete')
-    Path('app/src/main/assets/home-article-index.txt').write_text('\\n'.join(sorted(merged))+'\\n', encoding='utf-8')
+    Path('app/src/main/assets/home-article-index.txt').write_text(chr(10).join(sorted(merged))+chr(10), encoding='utf-8')
     print(f'Home index: {len(merged)} candidate paths from {len(indexes)} official page sitemaps', flush=True)
 
 if __name__ == '__main__':
