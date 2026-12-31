@@ -13,10 +13,17 @@ s=s.replace(anchor,anchor+'''
 assert 'WebView terminal,article,catalog;' in s and 'setupReader()' not in s
 p.write_text(s,encoding='utf-8')
 
-# Remove the site-home shortcut without changing in-app archive navigation or attribution links.
+# Keep the legacy prepareTerminal splice marker, but never show the shortcut.
 p=Path('index.html');s=p.read_text(encoding='utf-8')
-s,n=re.subn(r'<button\b[^>]*\bid="wikiHome"[^>]*>.*?</button>','',s,count=1,flags=re.S)
-assert n==1
-s,k=re.subn(r"\$\('wikiHome'\)\.onclick\s*=", "(document.getElementById('wikiHome')||{}).onclick=",s,count=1)
-assert k==1
+s,n=re.subn(r'(<button\s+id="wikiHome")',r'\1 hidden',s,count=1)
+assert n==1 and "$('wikiHome').onclick" in s
 p.write_text(s,encoding='utf-8')
+p=Path('app/src/main/assets/reading-rooms.js')
+with p.open('a',encoding='utf-8') as f:f.write("\n;document.getElementById('wikiHome')?.remove();\n")
+
+manifest=Path('app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+assert manifest.count('android:screenOrientation="portrait"')==3
+p=Path('scripts/check-room-directory.py');s=p.read_text(encoding='utf-8')
+mark=" $('room-regression').textContent='PASS';"
+assert s.count(mark)==1
+p.write_text(s.replace(mark," ok(!$('wikiHome'),'external browser shortcut still present');\n"+mark,1),encoding='utf-8')
