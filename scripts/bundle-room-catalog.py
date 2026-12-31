@@ -86,8 +86,3 @@ assert s.count(mark)==1
 payload=json.dumps(snapshot,ensure_ascii=False,separators=(',',':')).replace('<','\u003c')
 s=s.replace(mark,'',1);assert s.count('</head>')==1
 p.write_text(s.replace('</head>',mark.replace('{}',payload)+'</head>'),encoding='utf-8')
-# Keep the main catalogs release-blocking, but never fabricate an optional monthly list.
-workflow=Path('.github/workflows/android-signed.yml')
-s=workflow.read_text(encoding='utf-8');old='assert len(rooms)==8 and all(len(rows)>=8 for rows in rooms.values())'
-assert s.count(old)==1
-workflow.write_text(s.replace(old,"assert len(rooms)==8 and all(len(rows)>=8 for key,rows in rooms.items() if key!='top-month')"),encoding='utf-8')
