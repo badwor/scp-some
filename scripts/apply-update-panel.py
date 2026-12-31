@@ -15,19 +15,23 @@ panel='''<div class="block" id="release-panel" aria-labelledby="release-heading"
 <small id="release-status" role="status" aria-live="polite">仅在手动检查时联网，不自动下载。</small>
 </div>
 '''
-edit(Path('index.html'),'<div class="block" id="author-info"',panel+'<div class="block" id="author-info"')
+edit(Path('index.html'),'<h2>操作日志</h2>','<h2>操作日志</h2>'+panel)
 r=Path('app/src/main/assets/reading-rooms.js')
 with r.open('a',encoding='utf-8') as f:f.write('''
 ;(()=>{
- const button=$('check-release'),status=$('release-status');let timer;
+ const button=$('check-release'),status=$('release-status');let timer,pending=false;
  document.head.append(el('style','#release-panel p{margin:8px 0;font-size:13px;overflow-wrap:anywhere}#release-panel a,#release-status{display:block;margin-top:8px}'));
  window.__scipBuildInfo=info=>{
    $('release-version').textContent='SCIP-NET '+info.versionName+' · 构建 '+info.versionCode;
    $('release-webview').textContent=info.webview||'无法读取';
  };
- window.__scipUpdateResult=text=>{clearTimeout(timer);button.disabled=false;status.textContent=text;};
+ window.__scipUpdateResult=text=>{
+   clearTimeout(timer);button.disabled=false;status.textContent=text;
+   if(pending){pending=false;record('更新检查 / '+text);}
+ };
  button.onclick=()=>{
    if(button.disabled)return;
+   pending=true;
    if(!window.ScipOnline?.checkRelease){window.__scipUpdateResult('当前环境不支持检查更新。');return;}
    button.disabled=true;status.textContent='正在检查 GitHub Release…';
    timer=setTimeout(()=>window.__scipUpdateResult('检查超时，请稍后重试。'),18000);
@@ -73,13 +77,16 @@ edit(p,'            String dest=r.getUrl().toString();','''            String de
             if(ReleaseUpdates.PAGE.equals(dest)){openAuthorLink(dest);return true;}''')
 t=Path('scripts/check-room-directory.py')
 mark=" $('room-regression').textContent='PASS';"
-edit(t,mark,''' ok($('release-panel').nextElementSibling===$('author-info'),'update panel displaced author footer');
- window.__scipBuildInfo({versionName:'0.9.89',versionCode:179,webview:'123.4'});
- ok($('release-version').textContent.includes('0.9.89')&&$('release-version').textContent.includes('179')&&$('release-webview').textContent==='123.4','build info display');
+edit(t,mark,''' show('logs');
+ ok(!$('logs').hidden&&$('release-panel').parentElement===$('logs')&&!$('settings').contains($('release-panel')),'update panel not in operation log');
+ window.__scipBuildInfo({versionName:'0.9.90',versionCode:180,webview:'123.4'});
+ ok($('release-version').textContent.includes('0.9.90')&&$('release-version').textContent.includes('180')&&$('release-webview').textContent==='123.4','build info display');
  let checks=0;window.ScipOnline={checkRelease(){checks++;}};
+ const previous=$('history').childElementCount;
  ok(checks===0,'automatic update check');
  $('check-release').click();$('check-release').click();ok(checks===1&&$('check-release').disabled,'manual check busy state');
  window.__scipUpdateResult('没有发现更新的公开版本。');
  ok(!$('check-release').disabled&&$('release-status').textContent.includes('没有发现'),'manual check result');
+ ok($('history').childElementCount===previous+1&&$('history').firstElementChild.textContent.includes('更新检查 / 没有发现'),'update result missing from session log');
  delete window.ScipOnline;
 '''+mark)
