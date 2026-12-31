@@ -28,7 +28,13 @@ def collect(pair):
             score=re.sub(r'[\s,]+','',cols[1].get_text(strip=True))
             if re.fullmatch(r'[+-]?\d+',score): candidates.append((cols[0].select_one('a[href]'),int(score)))
     elif kind=='featured':
-        candidates=[(node.select_one('a[href]'),None) for node in root.select('ol > li')]
+        for node in root.select('li,p,dt,td'):
+            a=node.select_one('a[href]')
+            if a is not None and (node.find_parent('ol') or re.search(r'作[者品]\s*[:：]|作者',node.get_text(' ',strip=True))):
+                candidates.append((a,None))
+        # Some versions render the entries as direct title links inside block elements.
+        if len(candidates)<8:
+            candidates=[(a,None) for a in root.select('a[href]') if a.get_text(strip=True)]
     else:
         for li in root.select('li li'):
             a=li.select_one('a[href]')
@@ -49,16 +55,16 @@ def collect(pair):
     result=list(rows.values())
     if kind=='rank': result.sort(key=lambda row:-row[2])
     print(f'{key}: {len(result)} real entries',flush=True)
-    assert len(result)>=8,(key,'upstream list unavailable')
     return key,result
 
 with ThreadPoolExecutor(max_workers=3) as pool:
     snapshot=dict(pool.map(collect,sources.items()))
+for key,rows in snapshot.items():
+    assert len(rows)>=8,(key,'upstream list unavailable')
 for key in ('top-scp','top-tale','top-goi'):
     assert {row[0] for row in snapshot[key]} != {row[0] for row in snapshot['top-all']},(key,'upstream filter returned the overall list')
 p=Path('index.html');s=p.read_text(encoding='utf-8');mark='<script id="room-catalog-data" type="application/json">{}</script>'
 assert s.count(mark)==1
 payload=json.dumps(snapshot,ensure_ascii=False,separators=(',',':')).replace('<','\u003c')
-# Gradle injects the terminal scripts into the last executable script, not this data block.
 s=s.replace(mark,'',1);assert s.count('</head>')==1
 p.write_text(s.replace('</head>',mark.replace('{}',payload)+'</head>'),encoding='utf-8')
