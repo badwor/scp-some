@@ -42,8 +42,7 @@ s=edit(s,'        },"archive-fetch").start();','        },"archive-fetch");\n   
 s=edit(s,'        request++;clearStoryExit();','''        request++;clearArticleDeadline();
         if(articleFetch!=null){articleFetch.interrupt();articleFetch=null;}
         clearStoryExit();''')
-# Initial WebView creation may fail on devices without an enabled provider. Do not
-# change startup/navigation on working devices; keep the partial-init cleanup safe.
+# If a system WebView provider cannot initialize, fail cleanly instead of leaving a dead screen.
 s=edit(s,'        terminal=make(true);','        try{\n        terminal=make(true);')
 s,n=re.subn(r'(^\s*prefetchHomeOnline\(\);article=make\(true\);article\.getSettings\(\)\.setDomStorageEnabled\(false\);catalog=make\(true\);)',r'\1\n        }catch(RuntimeException | LinkageError e){\n            webViewUnavailable=true;notice("无法启动网页组件。请启用或更新 Android System WebView，再重开 SCIP-NET。");finish();return;\n        }',s,count=1,flags=re.M)
 assert n==1
@@ -59,6 +58,8 @@ s=edit(s,'int n;while((n=in.read(buf))!=-1){','int n;while(!Thread.currentThread
 s=edit(s,'out.write(buf,0,n);}return out.toByteArray();','out.write(buf,0,n);}if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();return out.toByteArray();')
 s=edit(s,'            for(int i=0;i<3;i++){','            for(int i=0;i<3&&!Thread.currentThread().isInterrupted();i++){')
 s=edit(s,'            if(doc==null)throw new IOException("missing document");','            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();\n            if(doc==null)throw new IOException("missing document");')
+# Identify requests to the public wiki and negotiate Chinese responses consistently.
+s=edit(s,'c.setRequestProperty("Accept",accept);return c;','c.setRequestProperty("Accept",accept);c.setRequestProperty("Accept-Language","zh-CN,zh;q=0.9,en;q=0.6");c.setRequestProperty("User-Agent","SCIP-NET Android Reader");return c;')
 p.write_text(s,encoding='utf-8')
 p=assets/'reader-page.html';s=p.read_text(encoding='utf-8')
 s=edit(s,'</head>','<style>.reader-image-failure{display:inline-block;margin:.5em 0;padding:.35em .7em;border:1px solid var(--line);background:var(--paper);color:var(--soft);font-size:.85em}</style></head>')
