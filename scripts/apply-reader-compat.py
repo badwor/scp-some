@@ -54,12 +54,13 @@ p.write_text(s,encoding='utf-8')
 p=root/'OnlineSources.java';s=p.read_text(encoding='utf-8')
 s=edit(s,'int n;while((n=in.read(buf))!=-1){','int n;while(!Thread.currentThread().isInterrupted()&&(n=in.read(buf))!=-1){')
 s=edit(s,'out.write(buf,0,n);}return out.toByteArray();','out.write(buf,0,n);}if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();return out.toByteArray();')
-# The article fetch now follows up to five same-host redirects; only patch the legacy loop if present.
 legacy='            for(int i=0;i<3;i++){'
 if legacy in s:s=edit(s,legacy,'            for(int i=0;i<3&&!Thread.currentThread().isInterrupted();i++){')
 else:assert 'for(int i=0;i<5;i++)' in s
 s=edit(s,'            if(doc==null)throw new IOException("missing document");','            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();\n            if(doc==null)throw new IOException("missing document");')
-s=edit(s,'c.setRequestProperty("Accept",accept);return c;','c.setRequestProperty("Accept",accept);c.setRequestProperty("Accept-Language","zh-CN,zh;q=0.9,en;q=0.6");c.setRequestProperty("User-Agent","SCIP-NET Android Reader");return c;')
+if 'SCIP-NET Android Reader' not in s:
+    s,n=re.subn(r'(c\.setRequestProperty\("Accept",\s*accept\);)',r'\1c.setRequestProperty("Accept-Language","zh-CN,zh;q=0.9,en;q=0.6");c.setRequestProperty("User-Agent","SCIP-NET Android Reader");',s,count=1)
+    assert n==1,'Missing source connection header'
 p.write_text(s,encoding='utf-8')
 p=assets/'reader-page.html';s=p.read_text(encoding='utf-8')
 s=edit(s,'</head>','<style>.reader-image-failure{display:inline-block;margin:.5em 0;padding:.35em .7em;border:1px solid var(--line);background:var(--paper);color:var(--soft);font-size:.85em}</style></head>')
