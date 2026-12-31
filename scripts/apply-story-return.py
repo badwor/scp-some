@@ -28,12 +28,12 @@ edit(p,'    private String storyTitle;', '''    private String storyTitle, exitT
     private android.animation.ValueAnimator storyExitAnimator;''')
 edit(p,'        @JavascriptInterface public void storyPaperDone(', '''        @JavascriptInterface public void storyExitDone(int token){runOnUiThread(()->finishStoryExit(token));}
         @JavascriptInterface public void storyPaperDone(''')
-edit(p,'        storyPaper=title!=null', '        exitTitle=title;exitDesc=desc;
-        storyPaper=title!=null')
-edit(p,'                if(storyPaper){storyTitle=data.optString', '                if(exitTitle!=null)exitTitle=briefStory(data.optString(QtitleQ,exitTitle));
-                if(storyPaper){storyTitle=data.optString'.replace('Q',chr(34)))
-edit(p,'    void cancelArticle(){
-        request++;', '''    private boolean beginStoryExit(){
+edit(p,'        storyPaper=title!=null', '''        exitTitle=title;exitDesc=desc;
+        storyPaper=title!=null''')
+edit(p,'                if(storyPaper){storyTitle=data.optString', '''                if(exitTitle!=null)exitTitle=briefStory(data.optString(QtitleQ,exitTitle));
+                if(storyPaper){storyTitle=data.optString'''.replace('Q',chr(34)))
+edit(p,'''    void cancelArticle(){
+        request++;''', '''    private boolean beginStoryExit(){
         if(exitTitle==null||extracting||fromCatalog||article.getVisibility()!=View.VISIBLE||!homePageReady||!android.animation.ValueAnimator.areAnimatorsEnabled())return false;
         final int token=request;storyExiting=true;controls.setVisibility(View.GONE);
         article.setTranslationZ(1f);terminal.setVisibility(View.VISIBLE);
@@ -83,18 +83,16 @@ edit(p,'    void cancelArticle(){
         if(android.os.Build.VERSION.SDK_INT>=31)article.setRenderEffect(null);
         terminal.evaluateJavascript(Qwindow.__storyExitClear?.()Q,null);
     }
-    @Override public boolean dispatchTouchEvent(MotionEvent event){return storyExiting||super.dispatchTouchEvent(event);}
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){return storyExiting||super.dispatchTouchEvent(event);}
     void cancelArticle(){
         request++;clearStoryExit();'''.replace('Q',chr(34)))
-edit(p,'    void readerBack(){
-','    void readerBack(){
+edit(p,'    void readerBack(){\n','''    void readerBack(){
         if(storyExiting){finishStoryExit(request);return;}
         if(beginStoryExit())return;
-')
-edit(p,'    @Override public void onBackPressed(){
-','    @Override public void onBackPressed(){
+''')
+edit(p,'    @Override public void onBackPressed(){\n','''    @Override public void onBackPressed(){
         if(storyExiting){finishStoryExit(request);return;}
-')
+''')
 
 test=Path('scripts/check-story-paper.py')
 mark=' $(Qpaper-regressionQ).textContent=QPASSQ;'.replace('Q',chr(39))
