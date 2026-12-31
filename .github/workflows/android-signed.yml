@@ -41,6 +41,8 @@ jobs:
           "$RUNNER_TEMP/catalog-venv/bin/pip" install beautifulsoup4==4.13.4
           "$RUNNER_TEMP/catalog-venv/bin/python" scripts/bundle-catalog.py
           "$RUNNER_TEMP/catalog-venv/bin/python" scripts/bundle-room-catalog.py
+          python3 scripts/bundle-home-index.py
+          python3 scripts/check-home-index.py
       - run: gradle --no-daemon :app:assembleRelease
       - name: Verify packaged catalogs and routes
         run: |
@@ -50,6 +52,9 @@ jobs:
               catalog=apk.read('assets/catalog.html').decode()
               terminal=apk.read('assets/index.html').decode()
               article=apk.read('assets/reader-page.html').decode()
+              homeIndex=apk.read('assets/home-article-index.txt').decode().splitlines()
+              assert len(homeIndex)>=1000 and len(homeIndex)==len(set(homeIndex))
+              assert {'scp-173','scp-cn-002'} <= set(homeIndex)
               assert 'catalog-row-fly-in' in catalog and "settings?'SETTINGS'" in terminal
               assert 'printRows(library,34)' in terminal and '__cancelRoomSplash' in terminal and '__cancelRoomCard' in terminal
               taglines=json.loads(re.search(r'const homeTaglines=(\[[^\n]*\]);',terminal)[1])
@@ -58,7 +63,7 @@ jobs:
               data=json.loads(re.search(r'<script id="bundled-catalog" type="application/json">(.*?)</script>',catalog,re.S)[1])
               for volume,slug in [('scp-series','scp-049'),('scp-series-2','scp-1000'),('scp-series-cn','scp-cn-002')]:
                   assert any(row['slug']==slug for row in data[volume]['rows'])
-              rooms=json.loads(re.search(r'<script id="room-catalog-data" type="application/json">(.*?)</script>',terminal,re.S)[1])
+              rooms=json.loads(re.search(r'<script id="room-catalog-data"(?: data-updated-at="[0-9]+")? type="application/json">(.*?)</script>',terminal,re.S)[1])
               required={'cn-original','translated','featured','top-all','top-scp','top-tale','top-goi'}
               assert set(rooms)==required|{'top-month'}, sorted(rooms)
               for key in sorted(required):

@@ -48,7 +48,7 @@ if 'const files=[' in s:
     s=s[:i]+r'''window.__onlineHomeApply=function(featured,random){
   function put(id,data,label){
     const card=document.getElementById(id);if(!card)return;
-    if(!data||data.online!==true||!/^https:\/\/scp-wiki-cn\.wikidot\.com\/[a-z0-9_-]+$/i.test(data.url||'')){
+    if(!data||data.online!==true||!/^https:\/\/scp-wiki-cn\.wikidot\.com\/(?:[a-z0-9][a-z0-9_-]{0,31}:)?[a-z0-9][a-z0-9_-]{0,159}$/.test(data.url||'')){
       if(card.disabled)card.replaceChildren(el('span','在线内容暂不可用，可稍后重试。','excerpt'));
       return;
     }

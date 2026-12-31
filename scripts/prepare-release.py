@@ -6,10 +6,12 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = (
     ('terminal and reader', ('theme-sync', 'reader-enhancements', 'home-online', 'native-reader')),
-    ('terminal motion', ('card-interruptions', 'motion-polish', 'room-reveal', 'home-random')),
+    ('full-site home sampling', ('home-random',)),
+    ('terminal motion', ('card-interruptions', 'motion-polish', 'room-reveal')),
     ('directories', ('room-card-motion', 'room-animation-fix', 'room-return-fix', 'room-list-polish', 'room-directory-layout', 'room-directory-content', 'room-directory-freeze', 'room-hierarchy')),
-    ('story, lore and compatibility', ('story-paper', 'story-catalog-notes')),
+    ('story, lore and compatibility', ('story-paper', 'story-catalog-notes', 'reader-components')),
     ('release information', ('update-panel',)),
+    ('directory cache', ('directory-cache',)),
 )
 
 def replace(path, pattern, replacement):
@@ -26,6 +28,9 @@ for label, names in STAGES:
             subprocess.run(['python3', f'scripts/apply-{name}.py'], cwd=ROOT, check=True)
     finally:
         print('::endgroup::', flush=True)
+
+subprocess.run(['node', 'scripts/check-directory-cache.cjs'], cwd=ROOT, check=True)
+subprocess.run(['node', 'scripts/check-home-selection.cjs'], cwd=ROOT, check=True)
 
 meta = json.loads((ROOT/'release.json').read_text(encoding='utf-8'))
 code, version, name = meta['versionCode'], meta['versionName'], meta['name']

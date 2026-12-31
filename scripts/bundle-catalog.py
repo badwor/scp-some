@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.request import urlopen, Request, HTTPRedirectHandler, build_opener
 from urllib.parse import urljoin, urlsplit
-import json, re
+import json, re, time
 from bs4 import BeautifulSoup
 
 ORIGIN='https://scp-wiki-cn.wikidot.com/'
@@ -44,7 +44,7 @@ def collect(key):
             rows[slug]={'slug':slug,'title':title,'n':n}
         if not rows: raise ValueError('no usable catalog entries')
         print(f'{key}: {len(rows)}',flush=True)
-        return key, {'rows':list(rows.values()),'source':url}
+        return key, {'rows':list(rows.values()),'source':url,'updatedAt':int(time.time()*1000)}
     except Exception as exc:
         print(f'{key}: unavailable ({exc})',flush=True)
         return key,None

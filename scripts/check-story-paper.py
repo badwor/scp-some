@@ -3,7 +3,7 @@ import json, re, shutil, subprocess, tempfile, zipfile
 
 with zipfile.ZipFile('app/build/outputs/apk/release/app-release-unsigned.apk') as apk:
     terminal = apk.read('assets/index.html').decode('utf-8')
-rooms = json.loads(re.search(r'<script id="room-catalog-data" type="application/json">(.*?)</script>', terminal, re.S)[1])
+rooms = json.loads(re.search(r'<script id="room-catalog-data"(?: data-updated-at="[0-9]+")? type="application/json">(.*?)</script>', terminal, re.S)[1])
 counts = {key: sum(len(row)>3 and bool(row[3]) for row in rooms[key]) for key in ('cn-original','translated','featured','top-tale')}
 assert any(row[0]=='prize' and len(row)>3 and '愿望' in row[3] and 'Chishiro' not in row[3] for row in rooms['featured']), 'featured sample has no official blurb'
 print('Packaged official story blurbs:', counts, flush=True)
