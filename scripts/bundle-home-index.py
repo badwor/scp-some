@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 BASE = 'https://scp-wiki-cn.wikidot.com/'
 NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
-PAGE = re.compile(r'sitemap_page_[1-9][0-9]*\\.xml')
+PAGE = re.compile(r'sitemap_page_[1-9][0-9]*\.xml')
 PATH = re.compile(r'(?:[a-z0-9][a-z0-9_-]{0,31}:)?[a-z0-9][a-z0-9_-]{0,159}')
 UTILITY = re.compile(r'(?:system|nav|admin|forum|component|theme|template|fragment|include|sandbox|random|deleted|css|html|module|tool):.*|scp-series(?:-[a-z0-9-]+)?|main|top-rated-pages(?:-[a-z0-9-]+)?|recent-changes|tag-search|search')
 
