@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 
 
 def edit(path, old, new):
@@ -30,11 +29,6 @@ new = '''                String[] projectPool={"scp-049","scp-173","scp-682","sc
                 prefetchedExcerpt=OnlineSources.homeArticle(excerptSlug,true);'''
 edit(main, old, new)
 
-workflow = Path('.github/workflows/android-signed.yml')
-text = workflow.read_text(encoding='utf-8')
-text, count = re.subn(r"versionCode='167' versionName='0\.9\.77'", "versionCode='168' versionName='0.9.78'", text, count=1)
-assert count == 1
-workflow.write_text(text, encoding='utf-8')
-
+# The workflow already carries the next version and executes this patch last.
 assert 'storyPool' in main.read_text(encoding='utf-8')
 print('Home online source check: featured and excerpt draw from separate mixed archive/story pools')
