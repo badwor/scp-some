@@ -5,12 +5,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android-signed.yml'
-      - 'scripts/apply-*.py'
-      - 'scripts/check-room-directory.py'
-      - 'scripts/check-story-paper.py'
-      - 'scripts/bundle-room-catalog.py'
-      - 'app/src/main/assets/terminal-card-motion.js'
-      - 'app/src/main/assets/story-paper.js'
+      - 'scripts/**'
+      - 'app/**'
+      - 'index.html'
+      - 'release.json'
+      - '*.gradle'
+      - 'gradle.properties'
 permissions:
   contents: read
 jobs:
@@ -20,26 +20,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Apply source synchronization patches
-        run: |
-          python3 scripts/apply-theme-sync.py
-          python3 scripts/apply-reader-enhancements.py
-          python3 scripts/apply-home-online.py
-          python3 scripts/apply-native-reader.py
-          python3 scripts/apply-card-interruptions.py
-          python3 scripts/apply-motion-polish.py
-          python3 scripts/apply-room-reveal.py
-          python3 scripts/apply-home-random.py
-          python3 scripts/apply-room-card-motion.py
-          python3 scripts/apply-room-animation-fix.py
-          python3 scripts/apply-room-return-fix.py
-          python3 scripts/apply-room-list-polish.py
-          python3 scripts/apply-room-directory-layout.py
-          python3 scripts/apply-room-directory-content.py
-          python3 scripts/apply-room-directory-freeze.py
-          python3 scripts/apply-room-hierarchy.py
-          python3 scripts/apply-story-paper.py
-          python3 scripts/apply-story-catalog-notes.py
+      - name: Prepare SCIP-NET release sources
+        run: python3 scripts/prepare-release.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -110,8 +92,7 @@ jobs:
           verified=$("$tools/apksigner" verify --print-certs "$tmp/signed.apk")
           actual=$(printf '%s\n' "$verified" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print tolower($NF) }')
           [[ "$actual" == "$expected" ]] || { echo '::error::Signing certificate does not match SCIP_CERT_SHA256'; exit 1; }
-          badging=$("$tools/aapt" dump badging "$tmp/signed.apk")
-          grep -q "^package: name='cn.badwor.scip.release' versionCode='177' versionName='0.9.87'" <<< "$badging" || { echo '::error::Unexpected application ID or version'; exit 1; }
+          python3 scripts/check-release-identity.py "$tmp/signed.apk" "$tools/aapt"
           mkdir -p dist
           cp "$tmp/signed.apk" dist/SCiP-Terminal-signed.apk
       - uses: actions/upload-artifact@v4
