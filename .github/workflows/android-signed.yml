@@ -73,7 +73,11 @@ jobs:
               for volume,slug in [('scp-series','scp-049'),('scp-series-2','scp-1000'),('scp-series-cn','scp-cn-002')]:
                   assert any(row['slug']==slug for row in data[volume]['rows'])
               rooms=json.loads(re.search(r'<script id="room-catalog-data" type="application/json">(.*?)</script>',terminal,re.S)[1])
-              assert len(rooms)==8 and all(len(rows)>=8 for rows in rooms.values())
+              required={'cn-original','translated','featured','top-all','top-scp','top-tale','top-goi'}
+              assert set(rooms)==required|{'top-month'}, sorted(rooms)
+              for key in sorted(required):
+                  assert len(rooms[key])>=8, (key,len(rooms[key]))
+              assert isinstance(rooms['top-month'],list)
           PY
           python3 scripts/check-room-directory.py
       - name: Sign APK and verify signing certificate
