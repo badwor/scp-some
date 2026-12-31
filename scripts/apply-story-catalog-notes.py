@@ -19,7 +19,7 @@ s=s[:i]+'''            desc=''
             if len(desc)>=8 and not re.match(r'^(?:作者|譯者|译者|翻[译譯]|校[对對]|[Bb]y[ :：])',desc):
                 entry.append(re.match(r'.+?[。！？](?:[”」』]|$)?|.+',desc.replace(chr(10),' '))[0][:200])
 '''+s[j:]
-old='replace('+repr('<')+','+chr(39)+chr(92)+'u003c'+chr(39)+')';assert s.count(old)==1
-p.write_text(s.replace(old,old.replace(chr(92),chr(92)*2)))
+# The generated JSON payload is already escaped safely by bundle-room-catalog.py.
+p.write_text(s)
 for name in ('apply-story-return.py','apply-lore-briefing.py','apply-lore-transitions.py','apply-author-card.py','apply-embedded-webview.py'):
     runpy.run_path(str(Path(__file__).with_name(name)),run_name='__main__')
