@@ -9,7 +9,6 @@ def edit(text, old, new):
     return text.replace(old,new,1)
 
 p=root/'MainActivity.java';s=p.read_text(encoding='utf-8')
-# Retain the local reader's CSP and both headers without Android 11 collection factories.
 s=edit(s,'''java.util.Map.of("Cache-Control","no-store","Content-Security-Policy","default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")''','articleHeaders()')
 s=edit(s,'    void setupArticle(){','''    private static java.util.Map<String,String> articleHeaders(){
         java.util.Map<String,String> headers=new java.util.HashMap<>();
@@ -42,7 +41,6 @@ s=edit(s,'        },"archive-fetch").start();','        },"archive-fetch");\n   
 s=edit(s,'        request++;clearStoryExit();','''        request++;clearArticleDeadline();
         if(articleFetch!=null){articleFetch.interrupt();articleFetch=null;}
         clearStoryExit();''')
-# If a system WebView provider cannot initialize, fail cleanly instead of leaving a dead screen.
 s=edit(s,'        terminal=make(true);','        try{\n        terminal=make(true);')
 s,n=re.subn(r'(^\s*prefetchHomeOnline\(\);article=make\(true\);article\.getSettings\(\)\.setDomStorageEnabled\(false\);catalog=make\(true\);)',r'\1\n        }catch(RuntimeException | LinkageError e){\n            webViewUnavailable=true;notice("无法启动网页组件。请启用或更新 Android System WebView，再重开 SCIP-NET。");finish();return;\n        }',s,count=1,flags=re.M)
 assert n==1
@@ -56,9 +54,11 @@ p.write_text(s,encoding='utf-8')
 p=root/'OnlineSources.java';s=p.read_text(encoding='utf-8')
 s=edit(s,'int n;while((n=in.read(buf))!=-1){','int n;while(!Thread.currentThread().isInterrupted()&&(n=in.read(buf))!=-1){')
 s=edit(s,'out.write(buf,0,n);}return out.toByteArray();','out.write(buf,0,n);}if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();return out.toByteArray();')
-s=edit(s,'            for(int i=0;i<3;i++){','            for(int i=0;i<3&&!Thread.currentThread().isInterrupted();i++){')
+# The article fetch now follows up to five same-host redirects; only patch the legacy loop if present.
+legacy='            for(int i=0;i<3;i++){'
+if legacy in s:s=edit(s,legacy,'            for(int i=0;i<3&&!Thread.currentThread().isInterrupted();i++){')
+else:assert 'for(int i=0;i<5;i++)' in s
 s=edit(s,'            if(doc==null)throw new IOException("missing document");','            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();\n            if(doc==null)throw new IOException("missing document");')
-# Identify requests to the public wiki and negotiate Chinese responses consistently.
 s=edit(s,'c.setRequestProperty("Accept",accept);return c;','c.setRequestProperty("Accept",accept);c.setRequestProperty("Accept-Language","zh-CN,zh;q=0.9,en;q=0.6");c.setRequestProperty("User-Agent","SCIP-NET Android Reader");return c;')
 p.write_text(s,encoding='utf-8')
 p=assets/'reader-page.html';s=p.read_text(encoding='utf-8')
