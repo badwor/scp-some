@@ -30,7 +30,8 @@ edit(p,'        final int token=request;storyExiting=true;controls.setVisibility
         if(LORE_COD.equals(exitDesc)){
             terminal.setVisibility(View.VISIBLE);article.setVisibility(View.GONE);
             terminal.evaluateJavascript(Qwindow.__loreCodExit?.(Q+token+Q)===trueQ,ok->{if(!QtrueQ.equals(ok))finishStoryExit(token);});
-            area.postDelayed(()->finishStoryExit(token),1350);return true;
+            // Leave time for the COD close log, hold, and downward slide.
+            area.postDelayed(()->finishStoryExit(token),2500);return true;
         }'''.replace('Q',chr(34)))
 t=Path('scripts/check-room-directory.py')
 edit(t,"   ok(rows[0].getAnimations().some(a=>a.effect.getTiming().duration===260)===motion,'lore row motion');",'''   ok($('boot').hidden!==motion,'ABOUT-SCP motion preference');
