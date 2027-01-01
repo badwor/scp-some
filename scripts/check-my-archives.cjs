@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+function el(tag,text){return {tag,textContent:text,children:[],append(...nodes){this.children.push(...nodes);},setAttribute(k,v){this[k]=v;},replaceChildren(node){this.children=node.children;},get childElementCount(){return this.children.length;}};}
+const list=el('div',''),status=el('small',''),tabs=['recent','favorite','bookmark'].map(kind=>Object.assign(el('button',''),{dataset:{archiveKind:kind}}));
+const page={hidden:true,querySelectorAll:()=>tabs};
+const nodes={'my-archives':page,'archive-items':list,'archive-status':status};
+let requests=0,opened='';
+const transitions=[];
+const host={window:{scrollY:0,ScipOnline:{readArchiveShelf(){requests++;},openArchive(url){opened=url;}}},URL,el,$:id=>nodes[id],transition(...args){transitions.push(args);},show(id){page.hidden=id!=='my-archives';},document:{createDocumentFragment:()=>el('fragment','')}};
+vm.createContext(host);
+vm.runInContext(fs.readFileSync('app/src/main/assets/my-archives.js','utf8'),host);
+host.show('my-archives');assert.equal(requests,1);assert.deepEqual(transitions,[['my-archives',0]]);assert.match(status.textContent,/没有阅读记录/);
+const wiki='https://scp-wiki-cn.wikidot.com/',a=wiki+'scp-002',b=wiki+'wanderers:example';
+host.window.__scipArchiveShelf(JSON.stringify({recent:[{url:a,title:'档案 002',progress:4250},{url:'https://example.com/x',title:'无效'}],favorite:[{url:b,title:b,progress:0}],bookmark:[{url:a,title:'附录',progress:9000}]}));
+assert.equal(list.childElementCount,1);assert.match(list.children[0].children[1].textContent,/43%/);list.children[0].onclick();assert.equal(opened,a);
+tabs[1].onclick();assert.equal(tabs[1]['aria-pressed'],'true');assert.equal(list.children[0].children[0].textContent,'wanderers:example');
+tabs[2].onclick();assert.match(list.children[0].children[1].textContent,/90%/);
+host.window.__scipArchiveReturn();assert.equal(requests,2);
+host.show('home');host.window.__scipArchiveReturn();assert.equal(requests,2);
+assert.deepEqual(transitions,[['my-archives',0]]);
+host.show('my-archives',12);host.show('my-archives');
+assert.deepEqual(transitions,[['my-archives',0],['my-archives',12]]);
+console.log('PASS my archives: navigation splash, three tabs, progress, trusted URLs, and return refresh');
