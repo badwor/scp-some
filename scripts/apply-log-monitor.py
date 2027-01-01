@@ -15,7 +15,9 @@ old=s[start:end+len('</section>')]
 start_content=old.index('<small>Logs are stored')
 body=old[start_content:old.rindex('</section>')]
 edit(html,old,'')
-edit(html,'</body>', '''<div id="log-monitor" hidden>
+# Keep the monitor outside the main navigation tree, but before the inline scripts.
+edit(html,'</footer></main>', '''</footer></main>
+<div id="log-monitor" hidden>
  <div id="log-screen">
   <section id="logs" hidden role="dialog" aria-modal="true" aria-labelledby="log-monitor-title" tabindex="-1">
    <pre id="log-screen-cod" aria-hidden="true"></pre>
@@ -27,8 +29,7 @@ edit(html,'</body>', '''<div id="log-monitor" hidden>
    </div>
   </section>
  </div>
-</div>
-</body>''')
+</div>''')
 edit(html,'</head>','<style>\n'+(assets/'log-monitor.css').read_text(encoding='utf-8')+'</style></head>')
 r=assets/'reading-rooms.js'
 edit(r,''' const originalShow=show;
