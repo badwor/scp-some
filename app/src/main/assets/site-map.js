@@ -8,7 +8,7 @@
   card.setAttribute('aria-labelledby','site-map-title');
   card.innerHTML=`
     <div class="row site-map__heading"><h3 id="site-map-title">动态站点地图</h3><span id="site-map-state">CN-07 / 在线</span></div>
-    <p class="site-map__note">站点概览 / 模拟区域状态</p>
+    <p class="site-map__note">站点概览 / 区域状态</p>
     <div class="site-map__viewport">
       <svg class="site-map__svg" viewBox="0 0 360 244" role="img" aria-labelledby="site-map-title" aria-describedby="site-map-message">
         <path class="site-map__route" d="M38 120H322M180 28V216M76 62H284V183H76ZM122 62V183M238 62V183"/>
@@ -62,8 +62,8 @@
   `;
   document.head.append(style);
   const phases=[
-    {id:'lock',label:'区域封锁',status:'▲ 区域封锁',zones:{B:'alert',HUB:'watch'},message:'B 区进入模拟封锁，中央节点待命。',next:'发布撤离路线'},
-    {id:'evacuate',label:'路线开放',status:'▲ 模拟撤离',zones:{B:'alert',HUB:'watch',C:'watch'},message:'模拟撤离路线：B 区 → 中央走廊 → 西侧入口。',next:'确认撤离完成'},
+    {id:'lock',label:'区域封锁',status:'▲ 区域封锁',zones:{B:'alert',HUB:'watch'},message:'B 区进入封锁，中央节点待命。',next:'发布撤离路线'},
+    {id:'evacuate',label:'路线开放',status:'▲ 撤离',zones:{B:'alert',HUB:'watch',C:'watch'},message:'撤离路线：B 区 → 中央走廊 → 西侧入口。',next:'确认撤离完成'},
     {id:'check',label:'复核待命',status:'▲ 解除复核',zones:{B:'watch',HUB:'watch'},message:'撤离结束。复核路线：中央节点 → 东侧外环。确认后可结束演练。',next:'确认解除警报'}
   ];
   const mapState=card.querySelector('#site-map-state'),message=card.querySelector('#site-map-message');
@@ -77,7 +77,7 @@
     card.dataset.phase=phase?phase.id:'idle';
     card.querySelectorAll('[data-zone]').forEach(node=>{node.dataset.status=phase?.zones[node.dataset.zone]||'ok';});
     mapState.textContent=phase?`演练 ${step+1}/3 · ${phase.label}`:'CN-07 / 在线';
-    message.textContent=phase?phase.message:'区域稳定。地图为 CN-07 模拟示意，不对应真实设施。';
+    message.textContent=phase?phase.message:'区域稳定。地图为 CN-07 站点示意，不对应真实设施。';
     controls.hidden=!phase;routeKey.hidden=step<1;
     if(phase){next.textContent=phase.next;if(state)state.textContent=phase.status;}
   }

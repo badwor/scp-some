@@ -12,9 +12,6 @@ s=re.sub(r'versionCode \d+', 'versionCode 164', s, count=1)
 s=re.sub(r"versionName '[^']+'", "versionName '0.9.74'", s, count=1)
 assert 'versionCode 164\n' in s and "versionName '0.9.74'" in s
 g.write_text(s,encoding='utf-8')
-for file,old,new in [('index.html','本地演示 / 模拟权限','终端 / 模拟权限'),('app/src/main/assets/command-terminal.js','仅支持本地演示命令','仅支持模拟终端命令')]:
-    p=Path(file);p.write_text(p.read_text(encoding='utf-8').replace(old,new),encoding='utf-8')
-
 assets=Path('app/src/main/assets')
 catalog=assets/'catalog.html'
 for p in (Path('index.html'),catalog,assets/'reader-page.html'):

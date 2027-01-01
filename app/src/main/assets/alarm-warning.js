@@ -1,12 +1,12 @@
 ;(() => {
   'use strict';
   const button=document.getElementById('alarm');
-  if(!button||typeof dismiss!=='function'||typeof alarm!=='function')return;
+  if(window.__scipLiveLights)return;
   const style=document.createElement('style');
   style.textContent=`
-    .alarm-live-lights{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+    .alarm-live-lights{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none}
     .alarm-light-mask{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    .alarm-warning{position:fixed;inset:0;z-index:30;display:grid;place-items:center;overflow:hidden;touch-action:none;color:#ff998a}
+    .alarm-warning{position:fixed;inset:0;z-index:81;display:grid;place-items:center;overflow:hidden;touch-action:none;color:#ff998a}
     .alarm-warning__core{z-index:1;display:grid;justify-items:stretch;gap:12px;text-align:center;opacity:0;filter:blur(16px)}
     .alarm-warning__word{font:800 clamp(24px,15vw,138px)/1 monospace;letter-spacing:.055em;white-space:nowrap}
     .alarm-warning__band{height:clamp(7px,2vw,11px);background:repeating-linear-gradient(135deg,currentColor 0 12px,transparent 12px 22px);background-size:66px 100%;animation:warning-tape-x 3s linear infinite}
@@ -76,11 +76,13 @@
     liveLayer=document.createElement('div');liveLayer.className='alarm-live-lights';liveLayer.setAttribute('aria-hidden','true');
     liveCanvas=makeMask();liveContext=liveCanvas.getContext('2d');liveLayer.append(liveCanvas);document.body.append(liveLayer);window.addEventListener('resize',resizeLive);liveStart=gradual?performance.now():0;tickLive(performance.now());
   }
-  const originalAlarm=alarm;alarm=function(on){originalAlarm(on);setLiveLights(!!on,!running);};
+  window.__scipLiveLights=(on)=>setLiveLights(!!on);
+  if(!button||typeof dismiss!=='function'||typeof alarm!=='function')return;
+  const originalAlarm=alarm;alarm=function(on){originalAlarm(on);setLiveLights(!!on,!running);window.ScipOnline?.syncEffects?.();};
   function warning(done){
     if(running)return;
     if(reduced.matches||!document.body.classList.contains('motion')){done();return;}
-    const layer=document.createElement('div');layer.className='alarm-warning';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label','模拟警报演练预警');
+    const layer=document.createElement('div');layer.className='alarm-warning';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label','警报演练预警');
     const core=document.createElement('div');core.className='alarm-warning__core';const word=document.createElement('div');word.className='alarm-warning__word';word.textContent='WARNING';
     const band=()=>{const x=document.createElement('div');x.className='alarm-warning__band';x.setAttribute('aria-hidden','true');return x;};
     const shade=makeMask(),ctx=shade.getContext('2d');if(!ctx){done();return;}

@@ -39,27 +39,27 @@ h1{font-size:clamp(22px,6vw,28px);letter-spacing:2px;margin:16px 0 0}#gate p{let
 #library .pair button{text-align:center;font-size:14px}#library [aria-pressed=true]{background:var(--ink);color:var(--bg)}#lookup{display:flex;gap:8px;margin:12px 0}#lookup input{min-width:0}#lookup button{width:auto;white-space:nowrap}#links{display:grid;gap:10px;margin:18px 0}#links small{display:block}#links button{background:var(--panel)}#web{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--bg);height:100vh;height:100dvh}body.reading{overflow:hidden}#web .row{padding:5px 12px}#web a{width:auto;white-space:nowrap}#web small{padding:2px 12px 10px;font-size:12px}#web iframe{border:0;width:100%;min-height:0;flex:1;background:white;color-scheme:light}#webLabel{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#web button{flex:none}#err{color:var(--ink);font-size:14px}#err:empty{display:none}
 </style><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"></head><body>
 <div id="sweep" aria-hidden="true"><div id="beacon"><div class="rotor"><i class="ray"></i><i class="ray"></i></div></div></div>
-<div id="boot" hidden><div id="signal" hidden><div id="signalLabel">SCiP-NET / CN-07</div><span id="caption"></span></div><div id="bootTitle" hidden>SCP CODE</div><div id="loader" hidden><div class="row"><span>CN-07 / SYSTEM</span><span id="percent">0%</span></div><div id="track" role="progressbar" aria-label="模拟启动进度" aria-valuenow="0"><div id="fill"></div></div></div><button class="plain" id="skip">跳过 ›</button></div>
+<div id="boot" hidden><div id="signal" hidden><div id="signalLabel">SCiP-NET / CN-07</div><span id="caption"></span></div><div id="bootTitle" hidden>SCP CODE</div><div id="loader" hidden><div class="row"><span>CN-07 / SYSTEM</span><span id="percent">0%</span></div><div id="track" role="progressbar" aria-label="启动进度" aria-valuenow="0"><div id="fill"></div></div></div><button class="plain" id="skip">跳过 ›</button></div>
 <main>
 <header><button id="menu" class="plain icon" aria-label="打开侧边栏" aria-haspopup="dialog" aria-controls="drawer" hidden>☰</button><span>SCiP-NET / CN-07</span><time id="clock"></time></header>
 <dialog id="drawer" aria-label="终端导航"><div class="row"><span id="navTitle">终端导航 / 02</span><button id="close" autofocus class="plain icon" aria-label="关闭侧边栏">×</button></div><nav><img class="logo" alt="基金会徽标"><button data-page="home">00　终端首页</button><small>阅览室</small><button data-page="library">01　项目档案</button><button data-page="stories">02　基金会故事</button><button data-page="top">03　评分最高</button><button id="wikiHome">中文分部 · 官网首页</button><small>站点 / CN-07</small><button data-page="logs">04　操作日志</button><button id="alarm" aria-pressed="false">05　警报演练</button><button class="plain" id="exit">断开连接</button></nav><div class="dock"><button class="plain" data-page="settings">⚙　设置</button><button class="plain" id="user" data-page="profile" aria-label="人员档案与工作证"><img class="avatar" alt="" id="avatar"><span id="nickname"></span></button></div></dialog>
-<section id="gate"><img class="logo" alt="基金会徽标"><h1>SCP 基金会终端</h1><p>控制 · 收容 · 保护</p><button id="enter">接入终端 →</button><small id="clearance">本地演示 / 模拟权限 02</small></section>
-<section id="desk" hidden><div id="warning" role="alert" hidden>▲ 演练中 / 模拟收容失效，请撤离 B 区</div>
+<section id="gate"><img class="logo" alt="基金会徽标"><h1>SCP 基金会终端</h1><p>控制 · 收容 · 保护</p><button id="enter">接入终端 →</button><small id="clearance">CN-07 / 权限 02</small></section>
+<section id="desk" hidden><div id="warning" role="alert" hidden>▲ 演练中 / 收容失效，请撤离 B 区</div>
 <section id="home"><div class="intro"><div class="brand"><canvas id="word" role="img" aria-label="SCP">SCP</canvas><img id="mark" alt="基金会徽标"></div><h2>控制 · 收容 · 保护</h2><p><span>本站地下三层已于一九九七年封闭。</span><span>如电梯在该层停靠，请勿为他人留门。</span></p></div>
 <div class="feed"><div class="row"><h3>终端新文</h3><span>本地原创</span></div><button class="preview" id="latest"></button></div>
 <div class="feed" id="randomBlock"><div class="row"><h3>随机摘录</h3><button class="plain" id="shuffle">换一篇 ↻</button></div><button class="preview" aria-live="polite" id="random"></button></div>
 <div class="block" id="recents" hidden><div class="row"><h3>最近调阅</h3><button class="plain" id="clearHistory">清除</button></div><div id="recent"></div></div>
 <div class="block" id="inbox"><div class="row"><h3>内部通讯</h3><span id="count"></span></div><div id="mailList"></div></div>
-<div class="block" id="station"><div class="row"><h3>站点状态</h3><span>CN-07 / 模拟</span></div><div class="site">站点状态<span id="state"></span>收容系统<span id="contain"></span>安保系统<span>● 在线</span>休谟指数<span id="hm"></span></div></div></section>
+<div class="block" id="station"><div class="row"><h3>站点状态</h3><span>CN-07</span></div><div class="site">站点状态<span id="state"></span>收容系统<span id="contain"></span>安保系统<span>● 在线</span>休谟指数<span id="hm"></span></div></div></section>
 <section class="page" id="library" hidden><button class="plain back">← 返回首页</button><h2 id="category"></h2><div class="pair"><button id="official">中文分部</button><button id="offline">本地演示</button></div><p><small id="source"></small></p>
 <div id="online"><form id="lookup"><input type="search" id="number" aria-label="项目编号" placeholder="173、CN-2 或 SCP-CN-4156" maxlength="48" required autocomplete="off" enterkeyhint="go"><button>调阅</button></form><p role="status" id="err"></p><div id="links"></div><small>联网读取中文分部原页。编号直达不代表条目一定存在。</small></div>
 <div id="local"><input id="q" type="search" placeholder="搜索编号、标题或等级" aria-label="搜索本地栏目"><div id="list"></div></div></section>
 <section class="page" id="settings" hidden><button class="plain back">← 返回首页</button><h2>终端设置</h2><div class="block"><h3>界面主题色</h3><div class="themes"><button data-color="green" style="--swatch:#9ef2c6">墨绿</button><button data-color="blue" style="--swatch:#96d5ff">深蓝</button><button data-color="gold" style="--swatch:#ffd28b">琥珀</button><button data-color="gray" style="--swatch:#e9e9ed">石墨</button></div><small id="themeHint"></small><label class="setting">界面动画<input type="checkbox" id="motion" role="switch"></label><small>包括开机进度、首页与档案转场、逐行显示、工作证翻面、侧栏及旋转警灯，遵循系统减少动态效果设置。</small></div><div class="block"><h3>首页内容</h3><label class="setting">随机摘录<input type="checkbox" id="showRandom"></label><label class="setting">最近调阅<input type="checkbox" id="showRecent" role="switch"></label><label class="setting">内部通讯<input type="checkbox" id="showMail" role="switch"></label><label class="setting">站点状态<input type="checkbox" id="showState" role="switch"></label><small>隐藏栏目不会删除记录。</small></div><p id="prefStatus" role="status"></p></section>
 <section class="page" id="profile" hidden><button class="plain back">← 返回首页</button><h2>人员档案</h2>
 <button id="flip" aria-label="翻转工作证"><canvas id="badge" width="1280" height="800">工作证</canvas></button>
-<div id="cardActions"><button id="turn">查看背面</button><a id="export" hidden>导出正面 PNG</a></div><small>模拟工作证 · 仅导出当前一面，不包含履历。头像只在本机处理。</small>
+<div id="cardActions"><button id="turn">查看背面</button><a id="export" hidden>导出正面 PNG</a></div><small>工作证 · 仅导出当前一面，不包含履历。头像只在本机处理。</small>
 <p role="status" id="message"></p><div class="block"><div class="row"><h3>人员履历</h3><span id="staffId"></span></div><p id="resume"></p></div>
-<details id="editing"><summary>编辑人员资料</summary><form id="editor"><img class="avatar" id="photo" alt="头像预览"><label for="upload">更换头像</label><input type="file" id="upload" accept="image/jpeg,image/png,image/webp"><button type="button" id="resetPhoto" class="plain">恢复默认头像</button><small id="photoError" role="status"></small><label for="name">显示名称</label><input required maxlength="24" autocomplete="nickname" id="name"><label for="alias">人员代号（选填）</label><input maxlength="16" id="alias" placeholder="例如：夜航"><div class="pair"><div><label for="site">所属站点</label><select id="site"><option>Site-CN-07</option><option>Site-CN-01</option><option>Site-19</option><option>Site-17</option><option>Area-14</option></select></div><div><label for="level">模拟安全许可</label><select id="level"><option value="0">LEVEL 0</option><option value="1">LEVEL 1</option><option value="2">LEVEL 2</option><option value="3">LEVEL 3</option><option value="4">LEVEL 4</option><option value="5">LEVEL 5</option></select></div></div><label for="dept">所属部门</label><select id="dept"><option>研究部</option><option>安保部</option><option>医疗部</option><option>后勤保障部</option><option>档案与信息安全部</option><option>机动特遣队</option><option>伦理委员会</option><option>站点管理部</option></select><label for="job">职务</label><input id="job" required maxlength="18"><label for="bio">人员履历（选填）</label><textarea id="bio" maxlength="800" rows="5" placeholder="入职经历、参与项目或调任记录……"></textarea><small>建议使用虚构资料。许可等级仅用于角色展示。</small><p id="formError" role="alert"></p><button id="saveProfile">保存资料并更新工作证</button></form></details></section>
+<details id="editing"><summary>编辑人员资料</summary><form id="editor"><img class="avatar" id="photo" alt="头像预览"><label for="upload">更换头像</label><input type="file" id="upload" accept="image/jpeg,image/png,image/webp"><button type="button" id="resetPhoto" class="plain">恢复默认头像</button><small id="photoError" role="status"></small><label for="name">显示名称</label><input required maxlength="24" autocomplete="nickname" id="name"><label for="alias">人员代号（选填）</label><input maxlength="16" id="alias" placeholder="例如：夜航"><div class="pair"><div><label for="site">所属站点</label><select id="site"><option>Site-CN-07</option><option>Site-CN-01</option><option>Site-19</option><option>Site-17</option><option>Area-14</option></select></div><div><label for="level">安全许可</label><select id="level"><option value="0">LEVEL 0</option><option value="1">LEVEL 1</option><option value="2">LEVEL 2</option><option value="3">LEVEL 3</option><option value="4">LEVEL 4</option><option value="5">LEVEL 5</option></select></div></div><label for="dept">所属部门</label><select id="dept"><option>研究部</option><option>安保部</option><option>医疗部</option><option>后勤保障部</option><option>档案与信息安全部</option><option>机动特遣队</option><option>伦理委员会</option><option>站点管理部</option></select><label for="job">职务</label><input id="job" required maxlength="18"><label for="bio">人员履历（选填）</label><textarea id="bio" maxlength="800" rows="5" placeholder="入职经历、参与项目或调任记录……"></textarea><small>建议使用虚构资料。许可等级仅用于角色展示。</small><p id="formError" role="alert"></p><button id="saveProfile">保存资料并更新工作证</button></form></details></section>
 <section class="page" id="detail" hidden><button class="plain back" id="back">← 返回首页</button><article><small id="code"></small><h2 id="title"></h2><div id="measures"><b>特殊收容措施</b><p id="care"></p><b>描述</b></div><p id="desc"></p></article><button class="plain back">← 结束调阅</button></section>
 <section class="page" id="mail" hidden><button class="plain back">← 返回内部通讯</button><article><small id="sender"></small><h2 id="subject"></h2><p id="letter"></p></article></section>
 <section class="page" id="logs" hidden><button class="plain back">← 返回首页</button><h2>操作日志</h2><small>仅保留本次会话记录</small><ol id="history"></ol></section></section>
@@ -81,7 +81,34 @@ const files=[
 ['DEMO-001','夜班电话','Euclid','将电话留在原值班室内。凌晨两点至三点之间，由两名值班员共同接听，严禁转接。','该机的电话线已于 1997 年剪断。来电者通常要求接通一间已拆除的病房。\n\n上周三，值班员询问对方床号。听筒里传来了值班室的门铃声。六秒后，有人按响了门铃。',94],
 ['TALE-001','留门','故事','','我爸在地下三层换灯泡的那天，我才六岁。临走前他教了我一个诀窍：电梯快关门时，按住两道箭头往外指的那个键。\n\n二十九年后，我来站里接他的班。头一个夜里，电梯在一楼停了足足十分钟。门外只有一架梯子。\n\n有人在轿厢顶上轻轻敲了三下。\n\n“长这么高了，”他说，“帮爸爸接一下灯管。”',108],
 ['TALE-002','末班车票','故事','','清站的时候，我在黄线外捡到一张儿童票。背面是我妈的笔迹：坐到终点，别跟陌生人下车。\n\n我把票夹进报告，写完日期，又划掉了。站台另一头，有个小男孩正把脸贴在车窗上，朝我拼命摆手。\n\n我知道他为什么着急。三十年前，那个穿制服的陌生人也是这样，一手拿着我的票，一手拧开了车门。',65]];
-const mails=[['站点主管办公室','关于地下三层电梯停靠的补充通知','本周内，电梯在不存在的楼层停靠时，请勿记录楼层编号。值班记录已经足够。'],['伦理委员会','第 17 号实验申请处理结果','申请已驳回。委员会提醒：研究对象的同意书签署时间早于其出生日期。'],['后勤保障部门','关于遗失物品登记的提醒','请勿领取无人认领的钥匙。尤其是已经挂在您工位上的那一把。']];
+const mails=[
+ ['站点主管办公室','地下三层电梯停靠补充通知','地下三层仍处于封闭状态。若楼层灯在门关上后才亮，请在值班簿只记停靠时间。'],
+ ['伦理委员会','第 17 号申请退回','请补交受试者同意书原件。现有复印件上的签名会在每次翻阅后多出一笔。'],
+ ['后勤保障部','无主雨伞清点','一楼伞架多出一把仍在滴水的黑伞。室内没有水迹，伞下却积了一圈干盐。请勿移入失物柜。'],
+ ['档案管理科','空白页不计入缺页','编号 07-14 的卷宗含一张原装空白页。阅读后若看到正文，请合上卷宗，保留现场照明。'],
+ ['设施维护组','东廊门牌更换','东廊 204 的新门牌已到货。旧门牌仍标着 205，但门后一直是 204。请分开登记。'],
+ ['人事值班台','本周夜班考勤说明','夜班签到以进站时间为准。若下班记录早于上班，不必重打卡，请把两张回执一起交值班台。'],
+ ['广播管制室','午间广播暂停','周五的午间广播取消。如仍听到熟悉的开场音乐，请记下它停在哪一小节。'],
+ ['站点医务室','员工休息室回访','在休息室醒来后记得一整段陌生通勤路线的人员，可来领取一张空白地图。请先不要查地名。'],
+ ['食堂值班组','夜宵窗口调整','夜宵供应到 02:00。届时卷帘门会锁闭；从里侧递出的餐票不计入当日账目。'],
+ ['收容值班组','观察窗擦拭安排','今日只清理观察窗外侧。值班长确认，内侧留下的手印并不影响读数。'],
+ ['计量实验室','第四只挂钟不校准','墙上三只挂钟已对时。若交班时数出第四只，请登记它与另外三只的时差。'],
+ ['影像档案室','团体照补印登记','补印请注明原照片右下角的编号。若合照里有人背朝镜头，请勿递交裁切版。'],
+ ['通信保障组','空闲分机回铃','分机 0712 已从值班表注销。若收到回拨，请把铃响的次数写在交班簿上，不要记来电时间。'],
+ ['站点运输科','末班接驳车点名','今晚末班车按现行工牌名单发车。站牌背面的手写名单已停用，请勿加抄。'],
+ ['图书阅览室','退回夹在书中的借阅卡','本周收回三张填写完整的借阅卡，笔迹一致，借阅日期相隔四十年。失主可凭书名认领。'],
+ ['保洁值班台','南楼梯扶手作业','六楼至七楼间的扶手昨晚已擦拭。若仍摸到雨水，不必返工，请把抹布留在原桶。'],
+ ['气象观测组','屋顶观测记录补录','04:13 有九秒降雪，仅出现在朝北的取景窗内。请按镜头方向分别归档，不要把记录合并。'],
+ ['设备库','备用手电归还','编号 06 的手电已经归还。请取出电池再入柜；若灯仍亮，将柜门留一条缝。'],
+ ['站点植物房','遮光帘使用说明','第三排苗床今日不揭帘。向日葵正朝墙面转动，墙后的房间尚未接电。'],
+ ['夜班交接台','交班簿最后一行','最后一行只留给下一班。若已经有字，先核对笔迹，再决定要不要叫醒交班员。'],
+];
+let homeMails=[];
+function drawHomeMails(){
+ const first=Math.floor(Math.random()*mails.length), second=Math.floor(Math.random()*(mails.length-1));
+ return [mails[first],mails[second>=first?second+1:second]];
+}
+function unreadMails(){return homeMails.filter(m=>!seen.includes(m[1])).length;}
 const KEY='scp-terminal-history-v1',MAIL='cn07-mail',PREF='cn07-settings',USER='cn07-profile';let originPage='home',savedY=0,pick,current,mode='library';
 function load(k,fallback=[]){try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
@@ -95,7 +122,7 @@ const fields=['name','alias','site','level','dept','job','bio'];
 let person={name:'研究员 07',photo:'',alias:'',site:'Site-CN-07',level:'2',dept:'研究部',job:'研究员',bio:'',...load(USER,{})},draft='',serial=0;
 if(!/^CN-\d{6}$/.test(person.id||''))person.id='CN-'+Math.floor(100000+Math.random()*900000);
 let persisted=save(USER,person),reverse=false,cardRun=0,turning=false;
-function userInfo(){const level=String(person.level).padStart(2,'0');$('navTitle').textContent='终端导航 / '+level;$('clearance').textContent='本地演示 / 模拟权限 '+level;$('nickname').textContent=person.name;$('avatar').src=person.photo||svgURL(emblem);$('staffId').textContent=person.id;$('resume').textContent=person.bio||'尚无履历。展开下方资料，记录你的第一次调任。'}
+function userInfo(){const level=String(person.level).padStart(2,'0');$('navTitle').textContent='终端导航 / '+level;$('clearance').textContent='CN-07 / 权限 '+level;$('nickname').textContent=person.name;$('avatar').src=person.photo||svgURL(emblem);$('staffId').textContent=person.id;$('resume').textContent=person.bio||'尚无履历。展开下方资料，记录你的第一次调任。'}
 function setDraft(src){serial++;draft=src;$('photo').src=src||svgURL(emblem);$('upload').value='';$('photoError').textContent='';$('saveProfile').disabled=false}
 $('resetPhoto').onclick=()=>setDraft('');
 $('upload').onchange=async e=>{const file=e.target.files[0];if(!file)return;const token=++serial;$('saveProfile').disabled=true;let url;try{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error();url=URL.createObjectURL(file);const im=new Image();im.src=url;await im.decode();if(token!==serial)return;const s=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,224,224);setDraft(c.toDataURL('image/jpeg',.87))}catch{if(token===serial)$('photoError').textContent='请选择不超过 12 MB 的 JPG、PNG 或 WebP 图片。'}finally{if(url)URL.revokeObjectURL(url);if(token===serial)$('saveProfile').disabled=false}};
@@ -118,12 +145,12 @@ async function paintBadge(){
  text(p.id,54,588,43,ink,330,true);text('SECURITY CLEARANCE',430,589,30,muted);
  for(let i=0;i<5;i++)box(430+i*106,627,94,29,i<Number(p.level)?ink:'#ffffff26');text('LEVEL '+p.level,1010,661,48,ink,215,true);
  let x=54;for(const ch of p.id.slice(3)){for(let j=0;j<4;j++){const w=(Number(ch)>>j&1)?11:5;box(x,616,w,55,muted);x+=w+5}}
- $('flip').setAttribute('aria-label',`${p.name}，${p.id}，${p.site}，${p.dept}，${p.job}，模拟许可 ${p.level} 级。点击翻面`);
+ $('flip').setAttribute('aria-label',`${p.name}，${p.id}，${p.site}，${p.dept}，${p.job}，许可 ${p.level} 级。点击翻面`);
  }else{
  text('01   本证仅限本人使用，遗失请报告安保部。',56,245,42);text('02   收容警报期间，请按站内广播指引撤离。',56,333,42);text('03   如遇持相同编号人员，请勿与其交换证件。',56,421,42);
- box(54,483,1172,2,muted);text('紧急联络  /  安保值班室 · 内线 0700',56,567,42,ink);text('证件编号  /  '+p.id+'     '+p.site,56,651,38,muted);$('flip').setAttribute('aria-label','持证须知。紧急联络：模拟内线 0700。点击返回正面');
+ box(54,483,1172,2,muted);text('紧急联络  /  安保值班室 · 内线 0700',56,567,42,ink);text('证件编号  /  '+p.id+'     '+p.site,56,651,38,muted);$('flip').setAttribute('aria-label','持证须知。紧急联络：内线 0700。点击返回正面');
  }
- box(0,716,1280,84,ink);text('非官方 · 虚构模拟证件',54,772,35,'#091310',760,true);text('SCiP-NET   /   '+(back?'02':'01'),913,772,32,'#091310',310,true);
+ box(0,716,1280,84,ink);text('非官方 · 虚构证件',54,772,35,'#091310',760,true);text('SCiP-NET   /   '+(back?'02':'01'),913,772,32,'#091310',310,true);
  $('turn').textContent=back?'查看正面':'查看背面';link.download=p.id+(back?'-back':'-front')+'.png';link.textContent=back?'导出背面 PNG':'导出正面 PNG';
  try{link.href=canvas.toDataURL('image/png');link.hidden=false}catch{$('message').textContent='当前浏览器不支持图片导出，可使用截图。'}
 }
@@ -155,7 +182,7 @@ $('official').onclick=()=>libraryView(true);$('offline').onclick=()=>libraryView
 function homeCaption(){
  if(document.body.classList.contains('alert'))return '演练中 · B 区封锁';
  if(current)return '已归档 · '+current.code;
- if(!$('mail').hidden){const unread=mails.filter(m=>!seen.includes(m[1])).length;return unread?'通讯 · '+unread+' 封未读':'通讯 · 全部已读'}
+ if(!$('mail').hidden){const unread=unreadMails();return unread?'通讯 · '+unread+' 封未读':'通讯 · 全部已读'}
  if(!$('profile').hidden)return '值班员 · '+(person.alias||person.name);
  if(!$('library').hidden)return '阅览结束 · '+categories[mode];
  if(!$('settings').hidden)return '终端 · 返回主界面';
@@ -164,17 +191,17 @@ function homeCaption(){
 }
 function show(id,y=0){
  if(id==='profile'&&!$('profile').hidden)return;
- stopPrint();track();const arriving=id==='home'&&!document.body.classList.contains('front');if(arriving)$('caption').textContent=homeCaption();const returning=!!current;current=null;document.body.classList.toggle('front',id==='home');const category=categories[id];if(category){if(mode!==id)$('q').value='';mode=id;$('category').textContent=category;libraryView(returning&&originPage===mode?false:true)}if(id==='profile')openProfile();for(const btn of document.querySelectorAll('[data-page]'))btn.setAttribute('aria-current',btn.dataset.page===(id==='detail'?originPage:id)?'page':'false');for(const page of document.querySelectorAll('#desk > section'))page.hidden=page.id!==(category?'library':id);if(id==='home'){renderRecent();renderMails()}window.scrollTo(0,y);if(arriving||id==='profile')transition(id,y)}
+ stopPrint();track();const arriving=id==='home'&&!document.body.classList.contains('front');if(arriving){$('caption').textContent=homeCaption();if($('mail').hidden||!homeMails.length)homeMails=drawHomeMails();}const returning=!!current;current=null;document.body.classList.toggle('front',id==='home');const category=categories[id];if(category){if(mode!==id)$('q').value='';mode=id;$('category').textContent=category;libraryView(returning&&originPage===mode?false:true)}if(id==='profile')openProfile();for(const btn of document.querySelectorAll('[data-page]'))btn.setAttribute('aria-current',btn.dataset.page===(id==='detail'?originPage:id)?'page':'false');for(const page of document.querySelectorAll('#desk > section'))page.hidden=page.id!==(category?'library':id);if(id==='home'){renderRecent();renderMails()}window.scrollTo(0,y);if(arriving||id==='profile')transition(id,y)}
 function read(f,from,resume=false){const [code,name,level,care,desc]=f;originPage=from;savedY=window.scrollY;$('back').textContent='← 返回'+(categories[from]||'首页');$('code').textContent=code+' / '+level;$('title').textContent=name;$('measures').hidden=!care;$('care').textContent=care;$('desc').textContent=desc;record('调阅 '+code);show('detail');current=hist.find(x=>x.code===code)||{code,progress:0};hist=[current,...hist.filter(x=>x.code!==code)].slice(0,8);if(resume&&current.progress<1)window.scrollTo(0,current.progress*Math.max(0,document.documentElement.scrollHeight-innerHeight));track()}
 function el(tag,text,cls=''){const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
 function preview(id,f){const btn=$(id);btn.replaceChildren(el('strong',f[1]),el('small',f[0]+' / '+f[2]),el('span',f[4].split('\n')[0],'excerpt'),el('span','read','阅读全文 →','read'));btn.onclick=()=>read(f,'home')}
 function shuffle(){const pool=files.slice(1).filter(f=>f!==pick);pick=pool[Math.floor(Math.random()*pool.length)];preview('random',pick)}
 function renderRecent(){$('recents').hidden=!prefs.showRecent||!hist.length;$('recent').replaceChildren();for(const x of hist.slice(0,3)){const f=files.find(f=>f[0]===x.code),b=el('button','','item'),line=el('span',f[1],'row'),p=el('progress','');p.max=1;p.value=x.progress;line.append(el('small',x.progress>=.999?'已读':Math.floor(x.progress*100)+'%'));b.append(line,p);b.onclick=()=>read(f,'home',true);$('recent').append(b)}}
-function renderMails(){$('mailList').replaceChildren();$('count').textContent=mails.filter(m=>!seen.includes(m[1])).length+' 封未读';for(const [sender,subject,letter] of mails){const b=el('button',(seen.includes(subject)?'○　':'●　')+sender,'item');b.append(el('small',subject));b.onclick=()=>{savedY=scrollY;if(!seen.includes(subject))seen.push(subject);save(MAIL,seen);$('sender').textContent=sender+' / 模拟通讯';$('subject').textContent=subject;$('letter').textContent=letter;show('mail')};$('mailList').append(b)}}
+function renderMails(){$('mailList').replaceChildren();$('count').textContent=unreadMails()+' 封未读';for(const [sender,subject,letter] of homeMails){const b=el('button',(seen.includes(subject)?'○　':'●　')+sender,'item');b.append(el('small',subject));b.onclick=()=>{savedY=scrollY;if(!seen.includes(subject))seen.push(subject);save(MAIL,seen);$('sender').textContent=sender+' / 内部通讯';$('subject').textContent=subject;$('letter').textContent=letter;show('mail')};$('mailList').append(b)}}
 function render(){const term=$('q').value.trim().toLowerCase(),rank=mode==='top',rows=rank?[...files].sort((a,b)=>b[5]-a[5]):files.filter(f=>mode==='stories'?!f[3]:!!f[3]);$('list').replaceChildren();rows.forEach((f,i)=>{if(!f.slice(0,3).join(' ').toLowerCase().includes(term))return;const btn=el('button','');btn.append(el('small',(rank?'#'+(i+1)+'　+'+f[5]+'　':'')+f[0]+' / '+f[2]),f[1]+'　›');btn.onclick=()=>read(f,mode);$('list').append(btn)});if(!$('list').childElementCount)$('list').textContent='当前栏目没有匹配的内容。'}
 function reach(){const field=$('sweep');if(field.offsetHeight)field.style.setProperty('--reach',Math.ceil(Math.hypot(field.clientWidth,field.clientHeight)+16)+'px')}
 if(window.ResizeObserver)new ResizeObserver(reach).observe($('sweep'));else window.addEventListener('resize',reach);
-function alarm(on){document.body.classList.toggle('alert',on);$('warning').hidden=!on;$('alarm').textContent=on?'05　解除警报':'05　警报演练';$('alarm').setAttribute('aria-pressed',String(on));$('state').textContent=on?'▲ 演练中':'● 正常运行';$('contain').textContent=on?'模拟失效':'● 在线';$('hm').textContent=on?'0.87 Hm':'1.00 Hm';apply();if(on)reach();if(!$('profile').hidden)paintBadge()}
+function alarm(on){document.body.classList.toggle('alert',on);$('warning').hidden=!on;$('alarm').textContent=on?'05　解除警报':'05　警报演练';$('alarm').setAttribute('aria-pressed',String(on));$('state').textContent=on?'▲ 演练中':'● 正常运行';$('contain').textContent=on?'失效':'● 在线';$('hm').textContent=on?'0.87 Hm':'1.00 Hm';apply();if(on)reach();if(!$('profile').hidden)paintBadge()}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const canMove=()=>prefs.motion&&!reduced.matches&&typeof Element.prototype.animate==='function';
 const drawer=$('drawer');let opening,closing=false;

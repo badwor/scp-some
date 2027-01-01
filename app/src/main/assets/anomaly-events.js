@@ -1,20 +1,33 @@
 ;(() => {
   'use strict';
   if(window.__scipAnomalyTest)return;
-  const main=document.querySelector('main')||document.body, home=document.getElementById('home')||main, desk=document.getElementById('desk')||document.body;
-  if(!main)return;
+  const base=document.querySelector('main')||document.body, home=document.getElementById('home')||base, desk=document.getElementById('desk')||document.body;
+  if(!base)return;
   const effects=[
     ['black','闪黑','空白监控格','摄像头 C-07 短暂丢失画面。'],
     ['shake','剧烈震动','门禁冲击回波','东侧门禁记录了一次不存在的冲击。'],
     ['red','红色信号','内部通讯回波','一封未读邮件的发件人是你自己。'],
     ['scan','终端扫描线','未知维护单','扫描程序由一张没有提交人的维护单启动。'],
     ['invert','色彩反转','错误的站点状态','收容系统报告称：运行于昨日。'],
-    ['offset','字符错位','重复人员记录','两个模拟人员编号发生重叠。'],
+    ['offset','字符错位','重复人员记录','两个人员编号发生重叠。'],
     ['power','断电黑屏','不存在的楼层','电源恢复后，电梯记录多出一个 B3.5。'],
     ['pulse','警报脉冲','走廊灯语','应急灯回路收到一条无法识别的信号。'],
     ['noise','画面噪声','地图外信号','外环接收到了地图之外的信标。'],
     ['scramble','乱码重组','交班簿缺页','本次会话的最后一行曾被覆写。']
   ];
+  const alternateReports={
+    black:['第零帧','画面恢复后发现，监控录像起始时间比摄像机通电早了九秒。'],
+    red:['空白回执','通讯台收到一份已签收的回执。原件尚未发送。'],
+    scan:['夹层索引','终端检索到一张标有本站地址的施工图。图纸中没有出口。'],
+    offset:['工牌余影','门禁刷卡成功。日志显示同一张工牌还滞留在卡槽里。'],
+    power:['离线时钟','复电后所有时钟均已校准。废弃值班室的挂钟仍领先一天。'],
+    noise:['迟到的雨声','北廊通话录音中出现雨声。气象站的降雨记录在十分钟后才开始。']
+  };
+  function drawEvent(){
+    const effect=effects[Math.floor(Math.random()*effects.length)];
+    const report=alternateReports[effect[0]];
+    return report&&Math.random()<.5?[effect[0],effect[1],...report]:effect;
+  }
   const style=document.createElement('style');
   style.textContent=`
     .anomaly-fx{position:fixed;inset:0;z-index:2147483640;pointer-events:none;overflow:hidden}
@@ -30,8 +43,9 @@
   `;
   document.head.append(style);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const motion=()=>!reduced.matches&&!document.body.classList.contains('no-motion');
-  const blocked=()=>document.hidden||document.body.classList.contains('alert')||document.body.classList.contains('starting')||!!document.querySelector('dialog[open],.alarm-warning,.command-splash');
+  let managed=window.__scipNativeEffects===true,active=!managed,hostMotion=true,hostAlert=false;
+  const motion=()=>!reduced.matches&&(typeof prefs!=='undefined'?prefs.motion!==false:hostMotion)&&!document.body.classList.contains('no-motion');
+  const blocked=()=>!active||document.hidden||hostAlert||document.body.classList.contains('alert')||document.body.classList.contains('starting')||!!document.querySelector('dialog[open],.alarm-warning,.command-splash,#room-splash:not([hidden]),#room-loading:not([hidden]),#story-paper:not([hidden]),#lore-cod:not([hidden])');
   let current=null,closeToast=null;
   const trigger={disabled:false};
   function dismissToast(){if(closeToast)closeToast();}
@@ -54,10 +68,12 @@
   }
   function cancel(){if(current)current(false);}
   function play([id,label,title,detail]){
-    if(current||blocked())return;
+    if(current||blocked())return false;
+    const monitor=document.getElementById('log-screen');
+    const main=monitor&&!document.getElementById('log-monitor').hidden?monitor:base;
     dismissToast();
-    const result=()=>{notify(title,detail);if(typeof record==='function')record('随机异常事件 / '+label);};
-    if(!motion()||!main.animate){result();return;}
+    const result=()=>{notify(title,detail);if(!managed&&typeof record==='function')record('随机异常事件 / '+label);};
+    if(!motion()||!main.animate){result();return true;}
     const layer=document.createElement('div');layer.className='anomaly-fx';layer.setAttribute('aria-hidden','true');document.body.append(layer);
     const animations=[],timers=[],cleanup=[];
     const animate=(node,frames,duration)=>{const a=node.animate(frames,{duration,fill:'both'});animations.push(a);return a;};
@@ -144,22 +160,25 @@
         }
         default:finish(false);break;
       }
-    }catch(_){finish(false);}
+    }catch(_){finish(false);return false;}
+    return true;
   }
   function scheduleRandom(){
     clearTimeout(scheduleRandom.timer);
+    if(managed)return;
     scheduleRandom.timer=setTimeout(()=>{
-      if(!blocked()&&!current)play(effects[Math.floor(Math.random()*effects.length)]);
+      if(!blocked()&&!current)play(drawEvent());
       scheduleRandom();
     },240000+Math.floor(Math.random()*120000));
   }
-  scheduleRandom();
-  function scheduleRandom(){clearTimeout(scheduleRandom.timer);scheduleRandom.timer=setTimeout(()=>{if(!blocked()&&!current)play(effects[Math.floor(Math.random()*effects.length)]);scheduleRandom();},240000+Math.floor(Math.random()*120000));}
   scheduleRandom();
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();dismissToast();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){cancel();dismissToast();}});
   const observer=new MutationObserver(()=>{if(blocked()){cancel();dismissToast();}else if(current&&!motion())cancel();});
   [document.body,home,desk,document.getElementById('drawer')].filter(Boolean).forEach(node=>observer.observe(node,{attributes:true,attributeFilter:['class','hidden','open']}));
   if(reduced.addEventListener)reduced.addEventListener('change',()=>{if(reduced.matches){cancel();dismissToast();}});
-  window.__scipAnomalyTest={play,effects,stop:()=>clearTimeout(scheduleRandom.timer)};
+  window.__scipAnomalyTest={play,effects,stop:()=>clearTimeout(scheduleRandom.timer),
+    host(visible,animate,alert){managed=true;clearTimeout(scheduleRandom.timer);active=visible;hostMotion=animate;hostAlert=alert;if(blocked()){cancel();dismissToast();}else if(current&&!motion())cancel();},
+    playRandom(){if(current||blocked())return '';const event=drawEvent();return play(event)?event[0]:'';}
+  };
 })();

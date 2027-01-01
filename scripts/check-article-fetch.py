@@ -16,5 +16,5 @@ main=(root/'MainActivity.java').read_text(encoding='utf-8')
 assert main.count('OnlineSources.article(url)')==1
 assert 'private void recordArticleFailure(String stage,String detail)' in main
 assert 'recordArticleFailure("article fetch / render",text)' in main
-assert "typeof record==='function'" in main
+assert 'OperationLog.warn("reader.load_failed"' in main
 print('Reader diagnostics: jsoup-compatible components, request errors, and operation-log recording verified')

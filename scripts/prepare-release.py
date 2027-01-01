@@ -12,6 +12,11 @@ STAGES = (
     ('article diagnostics', ('article-diagnostics',)),
     ('release information', ('update-panel',)),
     ('directory cache', ('directory-cache',)),
+    ('settings', ('settings-options',)),
+    ('my archives', ('my-archives',)),
+    ('operation log', ('operation-log',)),
+    ('log monitor', ('log-monitor',)),
+    ('global effects', ('global-effects',)),
 )
 
 native_patch=ROOT/'scripts/apply-native-reader.py'
@@ -34,6 +39,10 @@ for label,names in STAGES:
 
 subprocess.run(['node','scripts/check-directory-cache.cjs'],cwd=ROOT,check=True)
 subprocess.run(['node','scripts/check-home-selection.cjs'],cwd=ROOT,check=True)
+subprocess.run(['node','scripts/check-my-archives.cjs'],cwd=ROOT,check=True)
+subprocess.run(['node','scripts/check-log-monitor.cjs'],cwd=ROOT,check=True)
+subprocess.run(['node','scripts/check-global-effects.cjs'],cwd=ROOT,check=True)
+subprocess.run(['node','scripts/check-lore-cod.cjs'],cwd=ROOT,check=True)
 subprocess.run(['python3','scripts/check-article-fetch.py'],cwd=ROOT,check=True)
 meta=json.loads((ROOT/'release.json').read_text(encoding='utf-8'))
 code,version,name=meta['versionCode'],meta['versionName'],meta['name']
