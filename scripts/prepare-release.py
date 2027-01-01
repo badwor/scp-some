@@ -22,6 +22,7 @@ STAGES = (
     ('reader resource cache', ('reader-resource-cache',)),
     ('reader find', ('reader-find',)),
     ('visual redesign', ('visual-redesign',)),
+    ('terminal bar motion', ('terminal-bar-motion',)),
 )
 
 native_patch=ROOT/'scripts/apply-native-reader.py'
