@@ -52,6 +52,8 @@ edit('    void syncTheme(){', '''    private final android.os.Handler effectsHan
         final long due=nextAnomaly;
         view.evaluateJavascript("window.__scipAnomalyTest?.playRandom()||''",value->{
             if(!effectsForeground||nextAnomaly!=due||isDestroyed()||value==null||value.length()<3||value.charAt(0)!=34||value.charAt(value.length()-1)!=34||!value.substring(1,value.length()-1).matches("[a-z]+"))return;
+            String type=value.substring(1,value.length()-1);
+            if(isLocalEffectsPage(terminal))terminal.evaluateJavascript("window.__scipIncident?.("+JSONObject.quote(type)+")",null);
             OperationLog.info("anomaly.effect","type="+value.substring(1,value.length()-1)+" surface="+(view==article?"article":view==catalog?"project_directory":"terminal"));
             chooseAnomalyTime();queueAnomaly(Math.max(0,nextAnomaly-android.os.SystemClock.uptimeMillis()));
         });

@@ -3,9 +3,10 @@ var ScipDirectoryCache = (function () {
   'use strict';
   var day=86400000, session=Object.create(null);
   function timestamp(time){return typeof time==='number'&&isFinite(time)&&time>0&&time<=Date.now()+300000;}
+  function expired(time){return !timestamp(time)||Date.now()-time>=7*day;}
   function describe(label,time){
     if(!timestamp(time))return label+' · 更新时间未知 · 可能过期';
-    return label+' · 更新于 '+new Date(time).toLocaleString()+(Date.now()-time>=7*day?' · 可能过期':'');
+    return label+' · 更新于 '+new Date(time).toLocaleString()+(expired(time)?' · 可能过期':'');
   }
   function read(key,valid){
     var saved=session[key];
@@ -24,5 +25,5 @@ var ScipDirectoryCache = (function () {
       fetch(path,options).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(function(data){clearTimeout(timer);resolve(data);},function(e){clearTimeout(timer);reject(e);});
     });
   }
-  return {describe:describe,read:read,save:save,fetchIndex:fetchIndex};
+  return {expired:expired,describe:describe,read:read,save:save,fetchIndex:fetchIndex};
 })();

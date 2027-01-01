@@ -30,3 +30,11 @@ edit(assets/'reader-page.html','</head>','''<style>
 article .scip-reader-embed{margin:1em 0;border:1px solid var(--line);background:var(--paper)}.scip-reader-embed iframe{display:block;width:100%;height:clamp(440px,85vh,900px);border:0}.scip-reader-embed small{display:block;padding:6px 10px}article [hidden]{display:none!important}.scip-reader-component{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:1em 0;padding:11px 13px;border:1px solid var(--line);background:var(--paper);color:var(--soft);font-size:.86em}.scip-reader-component a{color:var(--accent)}.scip-reader-media{display:block;width:100%;margin:1em 0;background:var(--paper);border:1px solid var(--line);accent-color:var(--accent)}.scip-reader-tabs{margin:1.15em 0}.scip-reader-tabs-nav{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0 0 8px}.scip-reader-tabs-nav button{padding:7px 10px;min-height:40px;background:var(--paper);color:var(--accent);font:inherit;border:1px solid var(--line);border-radius:4px}.scip-reader-tabs-nav button[aria-pressed=true]{font-weight:700;border-color:var(--accent);box-shadow:inset 0 -2px var(--accent)}.scip-reader-tabs-content{border-top:1px solid var(--line);padding-top:10px}article [id]{scroll-margin-top:12px}
 </style></head>''')
 subprocess.run(['node','--check',str(assets/'reader-components.js')],check=True)
+
+# Serve only eligible GET subframes through the native attachment loader.
+edit(root/'MainActivity.java', '            if(!r.isForMainFrame()&&ReaderComponents.isAttachmentFrame(r.getUrl().toString())&&!"GET".equals(r.getMethod()))return block();', '''            if(!r.isForMainFrame()&&ReaderComponents.isAttachmentFrame(r.getUrl().toString())){
+                return "GET".equals(r.getMethod())?ReaderAttachment.load(r.getUrl().toString()):block();
+            }''')
+edit(assets/'reader-page.html','</head>','''<style>
+.scip-reader-embed button{margin:8px 10px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--accent);font:inherit}
+</style></head>''')

@@ -32,8 +32,6 @@ edit(h," if(id==='profile'&&!$('profile').hidden)return;", " if(id==='profile'&&
 assets=Path('app/src/main/assets')
 edit(assets/'alarm-warning.js',"record(on?'启动警报演练':'解除警报')","record('alarm.toggle | enabled='+on)")
 edit(assets/'anomaly-events.js',"record('随机异常事件 / '+label)","record('anomaly.effect | type='+id)")
-edit(assets/'site-map.js',"record('结束警报演练')","record('alarm.drill_complete')")
-edit(assets/'site-map.js',"record('演练阶段 / '+phases[step].label)","record('alarm.drill_step | index='+step)")
 edit(assets/'command-terminal.js','    switch(cmd){', '''    if(typeof record==='function')record('terminal.command | name='+(['help','?','status','whoami','time','echo','archives','read','alarm','open','history','clear','cls','exit','quit'].includes(cmd)?cmd:'unknown'));
     switch(cmd){''')
 r=assets/'reading-rooms.js'

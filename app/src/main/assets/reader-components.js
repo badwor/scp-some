@@ -3,6 +3,17 @@
   var article = document.querySelector('article');
   if (!article || article.hasAttribute('data-components-ready')) return;
   article.setAttribute('data-components-ready', '');
+  var frames = article.querySelectorAll('.scip-reader-embed > iframe');
+  for (var f = 0; f < frames.length; f++) addReload(frames[f]);
+  function addReload(frame) {
+    var button = document.createElement('button');
+    button.type = 'button'; button.textContent = '重新加载互动';
+    button.addEventListener('click', function () {
+      var old = frame, next = old.cloneNode(false);
+      old.replaceWith(next); frame = next;
+    });
+    frame.parentNode.insertBefore(button, frame);
+  }
   var groups = article.querySelectorAll('.scip-reader-tabs');
   for (var i = 0; i < groups.length; i++) setup(groups[i]);
   function setup(group) {

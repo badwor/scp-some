@@ -32,7 +32,7 @@ s=s[:a]+'''function load(force){
  if(valid(data)){status=ScipDirectoryCache.describe(label,time);apply(data);}
  else{rows=[];$('range').value='';status='暂无本地目录，可刷新或编号直达';render();}
  $('refresh').disabled=false;
- if(!force&&valid(data))return;
+ if(!force&&valid(data)&&!ScipDirectoryCache.expired(time))return;
  $('refresh').disabled=true;status=(valid(data)?ScipDirectoryCache.describe(label,time)+' · ':'')+'正在同步目录…';updateHint();
  ScipDirectoryCache.fetchIndex('/catalog-data/'+encodeURIComponent(s)).then(function(d){
    if(seq!==epoch)return;if(!valid(d))throw Error('目录格式异常');
@@ -103,7 +103,7 @@ s=edit(s,old,old+'''
         }catch(e){/* Keep the last usable list. */}
         finally{refreshBusy=false;delete running[key];if(section&&!library.hidden)statusLine(section.key,section.key===key?note:'');}
     };''')
-s=edit(s,'        window.scrollTo(0,0);appendRows();','        tools.hidden=false;statusLine(key,running[key]?\'正在刷新 · \':\'\');\n        window.scrollTo(0,0);appendRows();')
+s=edit(s,'        window.scrollTo(0,0);appendRows();','        tools.hidden=false;statusLine(key,running[key]?\'正在刷新 · \':\'\');\n        window.scrollTo(0,0);appendRows();\n        if(ScipDirectoryCache.expired(times[key]||bundledTime))refresh.onclick();')
 s=edit(s,'    function appendRows(){','    function appendRows(animate=true){')
 s=edit(s,'more.hidden=shown>=entries.length;flyRoomRows(id,from);','more.hidden=shown>=entries.length;if(animate!==false)flyRoomRows(id,from);')
 s=edit(s,'section=null;more.hidden=true;','section=null;more.hidden=true;tools.hidden=true;')

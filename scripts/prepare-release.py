@@ -17,6 +17,11 @@ STAGES = (
     ('operation log', ('operation-log',)),
     ('log monitor', ('log-monitor',)),
     ('global effects', ('global-effects',)),
+    ('global search', ('global-search',)),
+    ('page cache', ('page-cache',)),
+    ('reader resource cache', ('reader-resource-cache',)),
+    ('reader find', ('reader-find',)),
+    ('visual redesign', ('visual-redesign',)),
 )
 
 native_patch=ROOT/'scripts/apply-native-reader.py'
@@ -42,6 +47,9 @@ subprocess.run(['node','scripts/check-home-selection.cjs'],cwd=ROOT,check=True)
 subprocess.run(['node','scripts/check-my-archives.cjs'],cwd=ROOT,check=True)
 subprocess.run(['node','scripts/check-log-monitor.cjs'],cwd=ROOT,check=True)
 subprocess.run(['node','scripts/check-global-effects.cjs'],cwd=ROOT,check=True)
+subprocess.run(['node','scripts/check-global-search.cjs'],cwd=ROOT,check=True)
+subprocess.run(['python3','scripts/check-visual-redesign.py'],cwd=ROOT,check=True)
+subprocess.run(['node','scripts/check-site-incidents.cjs'],cwd=ROOT,check=True)
 subprocess.run(['node','scripts/check-lore-cod.cjs'],cwd=ROOT,check=True)
 subprocess.run(['python3','scripts/check-article-fetch.py'],cwd=ROOT,check=True)
 meta=json.loads((ROOT/'release.json').read_text(encoding='utf-8'))

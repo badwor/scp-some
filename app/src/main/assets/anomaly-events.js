@@ -72,7 +72,7 @@
     const monitor=document.getElementById('log-screen');
     const main=monitor&&!document.getElementById('log-monitor').hidden?monitor:base;
     dismissToast();
-    const result=()=>{notify(title,detail);if(!managed&&typeof record==='function')record('随机异常事件 / '+label);};
+    const result=()=>{notify(title,detail);if(!managed)window.__scipIncident?.(id);if(!managed&&typeof record==='function')record('随机异常事件 / '+label);};
     if(!motion()||!main.animate){result();return true;}
     const layer=document.createElement('div');layer.className='anomaly-fx';layer.setAttribute('aria-hidden','true');document.body.append(layer);
     const animations=[],timers=[],cleanup=[];

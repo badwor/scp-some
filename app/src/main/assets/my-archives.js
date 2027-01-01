@@ -15,7 +15,7 @@
    const y=window.scrollY;
    list.replaceChildren(nodes);
    if(window.scrollY!==y)window.scrollTo(0,y);
-   status.textContent=list.childElementCount?list.childElementCount+' 条 · 正文仍需联网':({recent:'还没有阅读记录。',favorite:'可在正文菜单中收藏档案。',bookmark:'可在正文菜单中添加书签。'})[kind];
+   status.textContent=list.childElementCount?list.childElementCount+' 条 · 打开过的正文会自动缓存':({recent:'还没有阅读记录。',favorite:'可在正文菜单中收藏档案。',bookmark:'可在正文菜单中添加书签。'})[kind];
  }
  tabs.forEach(button=>button.onclick=()=>{kind=button.dataset.archiveKind;render();});
  window.__scipArchiveShelf=data=>{

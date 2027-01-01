@@ -20,7 +20,10 @@ dependencies { implementation 'org.jsoup:jsoup:1.18.3' }
 def terminal = rootProject.file('index.html')
 def rooms = file('src/main/assets/reading-rooms.js')
 def commandTerminal = file('src/main/assets/command-terminal.js')
+def terminalBar = file('src/main/assets/terminal-bar.js')
+def visualRedesign = file('src/main/assets/visual-redesign.css')
 def alarmWarning = file('src/main/assets/alarm-warning.js')
+def siteIncidents = file('src/main/assets/site-incidents.js')
 def siteMap = file('src/main/assets/site-map.js')
 def anomalyEvents = file('src/main/assets/anomaly-events.js')
 def readerPage = file('src/main/assets/reader-page.html')
@@ -30,7 +33,10 @@ tasks.register('prepareTerminal') {
     inputs.file terminal
     inputs.file rooms
     inputs.file commandTerminal
+    inputs.file terminalBar
+    inputs.file visualRedesign
     inputs.file alarmWarning
+    inputs.file siteIncidents
     inputs.file siteMap
     inputs.file anomalyEvents
     inputs.file readerPage
@@ -69,7 +75,7 @@ $('export').onclick=e=>{e.preventDefault();location.assign('sciplocal://export/c
         if(html.contains("createElement('iframe')")) throw new GradleException('Unexpected iframe')
         int scriptEnd=html.lastIndexOf('</script>')
         if(scriptEnd<0)throw new GradleException('Missing terminal script')
-        html=html.substring(0,scriptEnd)+'\n'+rooms.getText('UTF-8')+'\n'+commandTerminal.getText('UTF-8')+'\n'+alarmWarning.getText('UTF-8')+'\n'+siteMap.getText('UTF-8')+'\n'+anomalyEvents.getText('UTF-8')+'\n'+html.substring(scriptEnd)
+        html=html.substring(0,scriptEnd)+'\n'+rooms.getText('UTF-8')+'\n'+commandTerminal.getText('UTF-8')+'\n'+alarmWarning.getText('UTF-8')+'\n'+siteIncidents.getText('UTF-8')+'\n'+siteMap.getText('UTF-8')+'\n'+anomalyEvents.getText('UTF-8')+'\n'+terminalBar.getText('UTF-8')+'\n'+html.substring(scriptEnd)
         File out=output.get().asFile
         out.parentFile.mkdirs()
         out.setText(html,'UTF-8')

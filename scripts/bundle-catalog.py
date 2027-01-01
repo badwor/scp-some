@@ -61,3 +61,13 @@ text=path.read_text(encoding='utf-8')
 assert text.count(marker)==1
 payload=json.dumps(snapshots,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
 path.write_text(text.replace(marker,marker.replace('{}',payload)),encoding='utf-8')
+
+# Reuse the project snapshots; do not make a new network request per search.
+search_rows = {}
+for key, snapshot in snapshots.items():
+    category = ('搞笑 SCP' if key.startswith('joke-scps') else '已解明' if key.startswith('scp-ex')
+                else '中文分部' if key.startswith('scp-series-cn') else '原站项目')
+    for row in snapshot['rows']:
+        search_rows[row['slug']] = [row['slug'], row['title'], category]
+Path('app/src/main/assets/global-project-index.json').write_text(
+    json.dumps(list(search_rows.values()),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
