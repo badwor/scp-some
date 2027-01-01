@@ -9,7 +9,9 @@ body{color:var(--type);background:var(--bg);font-family:Inter,Roboto,'Noto Sans 
 main{position:relative;max-width:760px;padding-inline:clamp(22px,6vw,52px)}
 main::before{content:'';position:absolute;left:clamp(10px,2.5vw,20px);top:0;bottom:0;width:1px;background:linear-gradient(var(--edge),transparent 72%);pointer-events:none}
 #terminal-bar-slot{height:62px}
-#terminal-bar-slot:has(#menu:not([hidden])) #terminal-bar{width:calc(min(100%,760px) - 2 * clamp(22px,6vw,52px));min-height:62px;padding:8px 0;border-bottom-color:var(--edge);background:var(--bg)}
+#terminal-bar-slot:has(#menu:not([hidden])) #terminal-bar{left:50%;right:auto;width:100vw;max-width:none;margin:0;min-height:62px;padding:8px max(env(safe-area-inset-right),clamp(14px,4vw,24px)) 8px max(env(safe-area-inset-left),clamp(14px,4vw,24px));border-bottom-color:var(--edge);background:var(--bg);transform:translate3d(-50%,0,0);opacity:1;will-change:transform,opacity}
+#terminal-bar-slot #terminal-bar.terminal-bar-away{transform:translate3d(-50%,calc(-100% - 2px),0);opacity:.92;pointer-events:none;visibility:hidden}
+@media(prefers-reduced-motion:no-preference){body.motion #terminal-bar-slot #terminal-bar{transition:transform .32s cubic-bezier(.20,.78,.20,1),opacity .24s ease,visibility 0s}body.motion #terminal-bar-slot #terminal-bar.terminal-bar-away{transition-delay:0s,0s,.32s}}
 header,footer,.row{color:var(--muted);font-size:11px;letter-spacing:.09em}
 header span{color:var(--ink);font-weight:500;letter-spacing:.14em}
 #menu{font-size:20px;color:var(--ink)}
@@ -67,7 +69,7 @@ input::placeholder,textarea::placeholder{color:#737d75}
 #lookup button{border-radius:2px;background:var(--panel);font:11px monospace;letter-spacing:.08em}
 #links{gap:0;margin:20px 0;border-top:1px solid var(--edge)}
 #links button{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);gap:2px 12px;align-items:center;padding:12px 6px;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:transparent;color:var(--type);font:14px/1.45 Georgia,'Noto Serif CJK SC',serif}
-#links button .room-id{grid-row:1/3;margin:0;color:var(--accent);font:10px/1.5 monospace;letter-spacing:.08em}
+#library #links button:not(:has(.room-id)){display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:68px;padding:12px 8px;font:15px/1.35 Georgia,'Noto Serif CJK SC',serif}#library #links button:not(:has(.room-id)) small{display:block;margin:0;color:var(--muted);font:10px/1.5 monospace}#links button .room-id{grid-row:1/3;margin:0;color:var(--accent);font:10px/1.5 monospace;letter-spacing:.08em}
 #links button small{grid-column:2;color:var(--muted);font:10px/1.5 monospace}
 #list{gap:0;margin:16px 0;border-top:1px solid var(--edge)}
 #list button{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:baseline;gap:9px;width:100%;padding:11px 4px;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:transparent;color:var(--type);font:14px/1.5 Georgia,'Noto Serif CJK SC',serif}
